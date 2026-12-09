@@ -1,0 +1,33 @@
+{
+  "id": "chatcmpl-18c5a5fd-7c02-4154-a954-253056632130",
+  "object": "chat.completion",
+  "created": 1796820941,
+  "model": "qwen/qwen3.8-27b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\"order_id\":\"A-1042\",\"total_cents\":800,\"items\":[{\"sku\":\"BOLT-M4\",\"qty\":2},{\"sku\":\"NUT-M4\",\"qty\":1}]}"
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "queue_time": 0.054198151,
+    "prompt_tokens": 124,
+    "prompt_time": 0.008306322,
+    "completion_tokens": 45,
+    "completion_time": 0.085784874,
+    "total_tokens": 169,
+    "total_time": 0.094091196
+  },
+  "usage_breakdown": null,
+  "system_fingerprint": "fp_424cb89518",
+  "x_groq": {
+    "id": "req_01m9ddze1pe818qa50g81evas1",
+    "seed": 2010235822
+  },
+  "service_tier": "on_demand"
+}

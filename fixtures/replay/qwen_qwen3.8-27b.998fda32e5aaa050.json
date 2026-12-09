@@ -1,0 +1,33 @@
+{
+  "id": "chatcmpl-6053c6d2-5a90-434e-9a9f-5cb0d528ac97",
+  "object": "chat.completion",
+  "created": 1796820935,
+  "model": "qwen/qwen3.8-27b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\"people\": [{\"name\": \"Ada Lovelace\", \"role\": \"mathematician\"}, {\"name\": \"Charles Babbage\", \"role\": \"engineer\"}, {\"name\": \"Hollis Grant\", \"role\": \"librarian\"}]}"
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "queue_time": 0.046599823,
+    "prompt_tokens": 87,
+    "prompt_time": 0.006656116,
+    "completion_tokens": 53,
+    "completion_time": 0.101201907,
+    "total_tokens": 140,
+    "total_time": 0.107858023
+  },
+  "usage_breakdown": null,
+  "system_fingerprint": "fp_21e59ac2de",
+  "x_groq": {
+    "id": "req_01m9ddz86geb8tsgwgx1m5fb2n",
+    "seed": 1440899124
+  },
+  "service_tier": "on_demand"
+}

@@ -1,0 +1,37 @@
+{
+  "id": "chatcmpl-12b18de2-7f92-4822-bec8-e86484a47cde",
+  "object": "chat.completion",
+  "created": 1796820924,
+  "model": "openai/gpt-oss-20b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\"order_id\":\"A-1042\",\"total_cents\":800,\"items\":[{\"sku\":\"BOLT-M4\",\"qty\":2},{\"sku\":\"NUT-M4\",\"qty\":1}]}",
+        "reasoning": "We need to produce JSON object with order_id, total_cents, items array. Order A-1042. Items: 2 units of SKU BOLT-M4 at $3.50 each => 350 cents each, total 700 cents. 1 unit of SKU NUT-M4 at $1.00 => 100 cents. Total 800 cents. No tax or shipping. So total_cents = 800. Items: [{\"sku\":\"BOLT-M4\",\"qty\":2},{\"sku\":\"NUT-M4\",\"qty\":1}]. Output only JSON object. No prose, no markdown."
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "queue_time": 0.367911863,
+    "prompt_tokens": 176,
+    "prompt_time": 0.009726094,
+    "completion_tokens": 176,
+    "completion_time": 0.196116106,
+    "total_tokens": 352,
+    "total_time": 0.2058422,
+    "completion_tokens_details": {
+      "reasoning_tokens": 126
+    }
+  },
+  "usage_breakdown": null,
+  "system_fingerprint": "fp_487ff4efc6",
+  "x_groq": {
+    "id": "req_01m9ddyxf0ex1ab7ym3j4g1swq",
+    "seed": 41688578
+  },
+  "service_tier": "on_demand"
+}

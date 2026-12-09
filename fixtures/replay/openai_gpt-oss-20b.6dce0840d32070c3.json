@@ -1,0 +1,37 @@
+{
+  "id": "chatcmpl-e02baf1a-8f6c-4e20-b680-50ce1b8dc3e5",
+  "object": "chat.completion",
+  "created": 1796820930,
+  "model": "openai/gpt-oss-20b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\"people\": []}",
+        "reasoning": "We need to extract every person mentioned in the text. The text: \"The server rack was replaced on Tuesday. Two cooling fans failed during the heatwave and the spare parts arrived late.\" No names. So return empty array. JSON object with key \"people\" and empty array."
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "queue_time": 0.368341254,
+    "prompt_tokens": 148,
+    "prompt_time": 0.010176003,
+    "completion_tokens": 72,
+    "completion_time": 0.076521256,
+    "total_tokens": 220,
+    "total_time": 0.086697259,
+    "completion_tokens_details": {
+      "reasoning_tokens": 58
+    }
+  },
+  "usage_breakdown": null,
+  "system_fingerprint": "fp_ce54c53bd5",
+  "x_groq": {
+    "id": "req_01m9ddz3aaeg5akjbbkr0vw27a",
+    "seed": 1872795283
+  },
+  "service_tier": "on_demand"
+}

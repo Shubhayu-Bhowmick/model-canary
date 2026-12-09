@@ -1,0 +1,37 @@
+{
+  "id": "chatcmpl-03693e57-43c9-4140-b396-4349426f2e16",
+  "object": "chat.completion",
+  "created": 1796820918,
+  "model": "openai/gpt-oss-20b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\"people\":[{\"name\":\"Ada Lovelace\",\"role\":\"mathematician\"},{\"name\":\"Charles Babbage\",\"role\":\"engineer\"},{\"name\":\"Hollis Grant\",\"role\":\"librarian\"}]}",
+        "reasoning": "We need to extract every person mentioned and return JSON object with people array. Each person: name and role. Roles: from text: Ada Lovelace - mathematician. Charles Babbage - engineer. Hollis Grant - librarian. The text says \"Their correspondence was collected by a librarian named Hollis Grant.\" So role: librarian. So output JSON: {\"people\":[{\"name\":\"Ada Lovelace\",\"role\":\"mathematician\"},{\"name\":\"Charles Babbage\",\"role\":\"engineer\"},{\"name\":\"Hollis Grant\",\"role\":\"librarian\"}]}. Ensure no extra spaces? It's fine."
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "queue_time": 0.255518652,
+    "prompt_tokens": 142,
+    "prompt_time": 0.008083373,
+    "completion_tokens": 180,
+    "completion_time": 0.190286024,
+    "total_tokens": 322,
+    "total_time": 0.198369397,
+    "completion_tokens_details": {
+      "reasoning_tokens": 127
+    }
+  },
+  "usage_breakdown": null,
+  "system_fingerprint": "fp_2b688e7cc3",
+  "x_groq": {
+    "id": "req_01m9ddyqkcert8xrsqp7ajjz5r",
+    "seed": 1075671330
+  },
+  "service_tier": "on_demand"
+}
