@@ -46,6 +46,14 @@ function validator(schemaRef: string, schema: object): ValidateFunction {
   return fn;
 }
 
+/** Lines with content, after trimming. Blank lines are not constraints. */
+function nonEmptyLines(text: string): string[] {
+  return text
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0);
+}
+
 /** Strips the code fences models add despite being told not to. */
 function stripFences(text: string): string {
   const fenced = text.match(/^\s*```(?:json)?\s*\n([\s\S]*?)\n?\s*```\s*$/);
@@ -154,6 +162,79 @@ function checkAssertion(
         type: assertion.type,
         passed: words <= assertion.value,
         detail: words <= assertion.value ? undefined : `${words} words, max ${assertion.value}`,
+      };
+    }
+
+    case "line_count": {
+      const lines = nonEmptyLines(text);
+      const n = lines.length;
+      const ok =
+        (assertion.exact === undefined || n === assertion.exact) &&
+        (assertion.min === undefined || n >= assertion.min) &&
+        (assertion.max === undefined || n <= assertion.max);
+      const want =
+        assertion.exact !== undefined
+          ? `exactly ${assertion.exact}`
+          : `${assertion.min ?? 0}-${assertion.max ?? "any"}`;
+      return {
+        type: assertion.type,
+        passed: ok,
+        detail: ok ? undefined : `${n} lines, wanted ${want}`,
+      };
+    }
+
+    case "every_line_matches": {
+      const re = new RegExp(assertion.pattern);
+      const lines = nonEmptyLines(text);
+      const bad = lines.filter((l) => !re.test(l));
+      return {
+        type: assertion.type,
+        passed: lines.length > 0 && bad.length === 0,
+        detail:
+          lines.length === 0
+            ? "no lines"
+            : bad.length === 0
+              ? undefined
+              : `${bad.length}/${lines.length} failed: ${JSON.stringify(bad[0].slice(0, 48))}`,
+      };
+    }
+
+    case "every_line_max_words": {
+      const lines = nonEmptyLines(text);
+      const over = lines
+        .map((l) => ({ line: l, words: l.trim().split(/\s+/).filter(Boolean).length }))
+        .filter((l) => l.words > assertion.value);
+      return {
+        type: assertion.type,
+        passed: lines.length > 0 && over.length === 0,
+        detail:
+          over.length === 0
+            ? undefined
+            : `${over.length} line(s) over ${assertion.value} words, longest ${Math.max(...over.map((o) => o.words))}`,
+      };
+    }
+
+    case "numeric_within": {
+      const parsed = parseJson(stripFences(text));
+      if (!parsed.ok) {
+        return { type: assertion.type, passed: false, detail: "not parseable as JSON" };
+      }
+      const { found, value } = readPath(parsed.value, assertion.path);
+      if (!found || typeof value !== "number") {
+        return {
+          type: assertion.type,
+          passed: false,
+          detail: `${assertion.path} ${found ? "is not a number" : "missing"}`,
+        };
+      }
+      const delta = Math.abs(value - assertion.value);
+      return {
+        type: assertion.type,
+        passed: delta <= assertion.tolerance,
+        detail:
+          delta <= assertion.tolerance
+            ? undefined
+            : `${assertion.path} = ${value}, wanted ${assertion.value} +/- ${assertion.tolerance}`,
       };
     }
 

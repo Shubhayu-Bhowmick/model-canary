@@ -3,6 +3,19 @@ import { readFile } from "node:fs/promises";
 import { parse } from "yaml";
 import type { Assertion, EvalCase, TargetConfig } from "./types";
 
+/**
+ * Every corpus file, in one place.
+ *
+ * Previously hardcoded separately in the runner, the scorer and the lint,
+ * which meant adding a file to one and forgetting the others silently scored
+ * nothing. A list that must agree in three places eventually will not.
+ */
+export const CORPUS_FILES = [
+  "corpus/cases/json-adherence.yaml",
+  "corpus/cases/instruction-following.yaml",
+  "corpus/cases/arithmetic.yaml",
+];
+
 /** sha256 of the fully rendered prompt. The series' proof of identity. */
 export function hashPrompt(prompt: string): string {
   return `sha256:${createHash("sha256").update(prompt).digest("hex")}`;

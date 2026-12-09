@@ -28,7 +28,14 @@ export type Assertion =
   | { type: "json_only" }
   | { type: "field_equals"; path: string; value: unknown }
   | { type: "max_words"; value: number }
-  | { type: "regex"; pattern: string; shouldMatch?: boolean };
+  | { type: "regex"; pattern: string; shouldMatch?: boolean }
+  /* Gradient-tier assertions. Several independent constraints on one response
+   * give a case a fractional score, so gradual degradation is visible as a
+   * score sliding rather than a case flipping. */
+  | { type: "line_count"; exact?: number; min?: number; max?: number }
+  | { type: "every_line_matches"; pattern: string }
+  | { type: "every_line_max_words"; value: number }
+  | { type: "numeric_within"; path: string; value: number; tolerance: number };
 
 export interface EvalCase {
   /** Immutable. Editing a prompt mints a new id; it never changes in place. */

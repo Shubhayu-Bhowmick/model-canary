@@ -2,10 +2,10 @@ import { readFile } from "node:fs/promises";
 import { desc, eq } from "drizzle-orm";
 import { db, closeDb } from "../lib/db/client.node";
 import { cases, runs, samples, scores, targets } from "../lib/db/schema";
-import { loadCorpus } from "../lib/canary/corpus";
+import { CORPUS_FILES, loadCorpus } from "../lib/canary/corpus";
 import { SCORER_VERSION, schemaRefs, scoreSample } from "../lib/canary/scorers";
 
-const CORPUS_GLOB = ["corpus/cases/json-adherence.yaml"];
+
 
 export async function score(opts: { run?: string }) {
   const runId =
@@ -18,7 +18,7 @@ export async function score(opts: { run?: string }) {
     process.exit(1);
   }
 
-  const evalCases = await loadCorpus(CORPUS_GLOB);
+  const evalCases = await loadCorpus(CORPUS_FILES);
   const byKey = new Map(evalCases.map((c) => [c.id, c]));
 
   // The only I/O the scorers touch, done here so they stay pure.

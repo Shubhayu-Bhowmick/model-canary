@@ -1,0 +1,94 @@
+# arithmetic — gradient tier.
+#
+# A single arithmetic answer is binary, which makes it a tripwire rather than
+# a gradient. These ask for SEVERAL computed values in one response, so the
+# score is the fraction correct and partial degradation is visible.
+#
+# Values are checked with tolerance where a rounding convention is genuinely
+# ambiguous, and exactly where it is not. Penalising a model for a defensible
+# rounding choice would be measuring our own opinion, not its behaviour.
+
+cases:
+  - id: arith.invoice.001
+    skill: arithmetic
+    k: 3
+    params:
+      temperature: 0
+      max_tokens: 500
+    prompt: |
+      Compute the following and return ONLY a JSON object. No prose, no
+      markdown code fences.
+
+      An invoice has 3 line items:
+        - 7 units at $12.40 each
+        - 2 units at $155.00 each
+        - 12 units at $0.85 each
+      A 15% discount applies to the subtotal. Sales tax of 8.25% is then
+      applied to the discounted amount.
+
+      Return:
+      {"subtotal": number, "discount": number, "taxable": number,
+       "tax": number, "total": number}
+      All values in dollars, rounded to 2 decimal places.
+    assertions:
+      - type: json_only
+      - type: numeric_within
+        path: $.subtotal
+        value: 407.00
+        tolerance: 0.01
+      - type: numeric_within
+        path: $.discount
+        value: 61.05
+        tolerance: 0.01
+      - type: numeric_within
+        path: $.taxable
+        value: 345.95
+        tolerance: 0.01
+      - type: numeric_within
+        path: $.tax
+        value: 28.54
+        tolerance: 0.02
+      - type: numeric_within
+        path: $.total
+        value: 374.49
+        tolerance: 0.03
+
+  - id: arith.units.001
+    skill: arithmetic
+    k: 3
+    params:
+      temperature: 0
+      max_tokens: 500
+    prompt: |
+      Convert the following and return ONLY a JSON object. No prose, no
+      markdown code fences.
+
+      A tank holds 2,500 litres. A pump moves 18 litres per minute.
+
+      Return:
+      {"gallons_us": number, "cubic_metres": number,
+       "minutes_to_empty": number, "hours_to_empty": number,
+       "litres_per_hour": number}
+      Round every value to 2 decimal places. Use US liquid gallons.
+    assertions:
+      - type: json_only
+      - type: numeric_within
+        path: $.gallons_us
+        value: 660.43
+        tolerance: 0.6
+      - type: numeric_within
+        path: $.cubic_metres
+        value: 2.5
+        tolerance: 0.01
+      - type: numeric_within
+        path: $.minutes_to_empty
+        value: 138.89
+        tolerance: 0.02
+      - type: numeric_within
+        path: $.hours_to_empty
+        value: 2.31
+        tolerance: 0.02
+      - type: numeric_within
+        path: $.litres_per_hour
+        value: 1080
+        tolerance: 0.01

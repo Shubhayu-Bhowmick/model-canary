@@ -6,12 +6,12 @@ import Bottleneck from "bottleneck";
 import { and, eq } from "drizzle-orm";
 import { db, closeDb } from "../lib/db/client.node";
 import { cases, corpusVersions, runs, runTargets, samples, targets } from "../lib/db/schema";
-import { loadCorpus, loadTargets } from "../lib/canary/corpus";
+import { CORPUS_FILES, loadCorpus, loadTargets } from "../lib/canary/corpus";
 import { createProvider, providerLimits, ReplayProvider } from "../lib/canary/providers";
 import { FATAL_ERRORS } from "../lib/canary/types";
 import type { EvalCase, ErrorKind, TargetConfig } from "../lib/canary/types";
 
-const CORPUS_GLOB = ["corpus/cases/json-adherence.yaml"];
+
 const TARGETS_PATH = "config/targets.yaml";
 
 /** Prefer the commit, fall back to the corpus's own content hash. */
@@ -34,7 +34,7 @@ export async function run(opts: {
   const mode = process.env.CANARY_PROVIDER_MODE ?? "live";
 
   const [evalCases, roster] = await Promise.all([
-    loadCorpus(CORPUS_GLOB),
+    loadCorpus(CORPUS_FILES),
     loadTargets(TARGETS_PATH),
   ]);
 

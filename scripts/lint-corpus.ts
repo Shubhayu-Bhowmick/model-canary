@@ -12,9 +12,9 @@
  */
 import { execSync } from "node:child_process";
 import { parse } from "yaml";
-import { hashPrompt } from "../lib/canary/corpus";
+import { CORPUS_FILES, hashPrompt } from "../lib/canary/corpus";
 
-const CORPUS_FILES = ["corpus/cases/json-adherence.yaml"];
+
 const BASE_REF = process.env.CANARY_BASE_REF ?? "origin/main";
 
 interface RawCase {

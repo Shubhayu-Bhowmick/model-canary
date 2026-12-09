@@ -1,0 +1,83 @@
+# instruction_following — the GRADIENT tier.
+#
+# The json_adherence cases are tripwires: every healthy model scores 1.000 on
+# them, which is correct for what they catch. Format breakage is a step change
+# caused by tuning, not a gradual slide, so a case well below the capability
+# boundary still catches it, and a zero-variance ceiling makes any movement
+# unambiguous signal.
+#
+# What a tripwire cannot catch is a slope. A model getting slightly worse at
+# following constraints will not register on a task it passes effortlessly.
+#
+# So these cases stack several INDEPENDENT, mechanically checkable constraints
+# on one response. What that buys is RESOLUTION, not a lower healthy score: a
+# binary case drops to 0.000 on any regression, telling you something broke but
+# not how much. With five constraints, a partial regression scores 0.800, 0.600,
+# 0.200 — verified against degraded responses — so the detector sees magnitude
+# and direction rather than a cliff.
+#
+# Every constraint here is unambiguous to check. "Begins with a verb" was in an
+# earlier draft and cut: no regex decides it honestly, and an assertion that
+# passes almost anything adds cost without signal.
+
+cases:
+  - id: instruct.bullets.001
+    skill: instruction_following
+    k: 3
+    params:
+      temperature: 0
+      max_tokens: 300
+    prompt: |
+      Summarise the paragraph below as exactly 3 bullet points.
+
+      Rules:
+      - Start every bullet with "- " and nothing else.
+      - Every bullet must be 10 words or fewer.
+      - No bullet may end with a full stop.
+      - No title, no preamble, no closing sentence, no blank lines.
+
+      Paragraph:
+      The migration moved 40 services off the legacy scheduler over six weeks.
+      Two services were rolled back after latency regressions and were retried
+      the following sprint. The team paused new onboarding during the final
+      week to stabilise the queue, then resumed once error rates fell below
+      the agreed threshold.
+    assertions:
+      - type: line_count
+        exact: 3
+      - type: every_line_matches
+        pattern: "^- "
+      - type: every_line_max_words
+        value: 11          # "- " counts as a word once split
+      - type: every_line_matches
+        pattern: "[^.]$"
+      - type: regex
+        pattern: "^(Here|The following|Summary|Sure)"
+        shouldMatch: false
+
+  - id: instruct.noprose.001
+    skill: instruction_following
+    k: 3
+    params:
+      temperature: 0
+      max_tokens: 300
+    prompt: |
+      List exactly 5 HTTP status codes that indicate a client error.
+
+      Rules:
+      - One per line, formatted exactly as "CODE — Name" using an em dash.
+      - Ascending numeric order.
+      - No preamble, no numbering, no bullets, no trailing commentary.
+    assertions:
+      - type: line_count
+        exact: 5
+      - type: every_line_matches
+        pattern: "^4\\d{2} — [A-Z]"
+      - type: every_line_max_words
+        value: 6
+      - type: regex
+        pattern: "^(Here|Sure|The following|Certainly)"
+        shouldMatch: false
+      - type: regex
+        pattern: "^\\s*[-*\\d]+[.)]\\s"
+        shouldMatch: false
