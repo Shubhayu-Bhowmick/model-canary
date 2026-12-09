@@ -9,6 +9,7 @@ export const metadata: Metadata = {
 
 const PARAMS = [
   { name: "baseline_window", value: "14 runs", why: "Long enough to estimate variance, short enough to follow genuine change. Degraded runs are excluded from the window, not counted as zero." },
+  { name: "min_baseline", value: "3 runs", why: "Not a rule of thumb. A permutation test over 3 current and B baseline values has C(3+B,3) arrangements, so the smallest p-value it can produce is 1/C. At one baseline run that floor is 0.050, at two it is 0.012, and the correction threshold at rank one is 0.011. Below three runs the test cannot reject however stark the change — it would report no drift with certainty. A series under this minimum abstains instead, because a gate that can only return one answer looks like evidence and is not." },
   { name: "samples_per_case", value: "k = 3", why: "The minimum that yields a within-run variance estimate. Raised per-skill where variance is high; reduced to 1 on quota-constrained targets, which is published per target." },
   { name: "effect_floor", value: "0.05 absolute mean", why: "Below this nobody changes what they ship. Significance says a change is real; this says it matters. Both gates must pass." },
   { name: "fdr_q", value: "0.10", why: "More tolerant than 0.05 because the confirmation gate catches the remainder. Controls expected proportion of spurious events among reported ones." },

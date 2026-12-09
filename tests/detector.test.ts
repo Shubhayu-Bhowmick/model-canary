@@ -1,4 +1,5 @@
 import { detect, type SeriesInput } from "../lib/canary/detect";
+import { permutationTest } from "../lib/canary/stats";
 
 const P = { effectFloor: 0.05, fdrQ: 0.1, cusumK: 0.5, cusumH: 5, minStdDev: 0.01, permutations: 4000 };
 
@@ -100,6 +101,26 @@ r = scenario("noisy", () => ({ current: [1, 0.667, 1], jitter: 0.333 }));
 show("noisy series, same distribution → no alarm",
   r.flagged.length === 0, `${r.flagged.length} flagged of ${r.n}`);
 console.log();
+
+// The reason the minimum is three RUNS and not three samples: below that the
+// permutation test cannot produce a p-value small enough to survive the
+// multiple-comparison correction, so it would report "no drift" with
+// certainty whatever the models did.
+console.log("\n  minimum baseline — can the test even reject?\n");
+{
+  const rank1 = (1 / 9) * 0.1; // BH threshold at rank one over 9 series
+  for (const runs of [1, 2, 3]) {
+    const baseline = Array(runs * 3).fill(1.0);
+    // As stark a drop as the scale allows. If this cannot reject, nothing can.
+    const p = permutationTest([0, 0, 0], baseline, 4000);
+    const canReject = p <= rank1;
+    show(
+      `${runs} baseline run(s) → ${canReject ? "can" : "cannot"} reject at BH rank 1`,
+      canReject === runs >= 3,
+      `min p=${p.toFixed(4)} vs ${rank1.toFixed(4)}`,
+    );
+  }
+}
 
 if (failures > 0) {
   console.error(`\n  ${failures} check(s) failed.\n`);

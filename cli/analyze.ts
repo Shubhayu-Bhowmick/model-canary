@@ -32,11 +32,23 @@ interface SeriesKey {
 const keyOf = (s: SeriesKey) => `${s.targetId}\u0000${s.skill}`;
 
 /**
- * Fewest baseline samples a permutation test is allowed to run on. Below this
- * the smallest reachable p-value is larger than any sensible threshold, so a
- * test could not reject however stark the change.
+ * Fewest baseline RUNS a series needs before it may be tested.
+ *
+ * Counted in runs, not samples, because the constraint is combinatorial. A
+ * permutation test over 3 current and B baseline values has C(3+B, 3)
+ * distinct arrangements, and the smallest p-value it can produce is 1/C.
+ * Against a Benjamini-Hochberg threshold of (1/9)*0.10 = 0.0111 at rank one:
+ *
+ *   1 run  (B=3)    20 splits   min p 0.0500   cannot reject
+ *   2 runs (B=6)    84 splits   min p 0.0119   cannot reject
+ *   3 runs (B=9)   220 splits   min p 0.0045   can reject
+ *
+ * Below three runs the test is not merely weak, it is incapable: it would
+ * report "no drift" with certainty whatever the models did. A gate that can
+ * only return one answer is worse than no gate, because it looks like
+ * evidence. So the series abstains instead, and says so.
  */
-const MIN_BASELINE = 3;
+const MIN_BASELINE_RUNS = 3;
 
 export async function analyze(opts: { run?: string }) {
   const cfg = parse(
@@ -170,13 +182,19 @@ export async function analyze(opts: { run?: string }) {
   }
 
   // ---- test every series ----------------------------------------------
+  const baselineRunsFor = (s: { perRun: Map<string, number[]> }) =>
+    [...s.perRun.keys()].filter((runId) => runId !== target).length;
+
   const testable = [...series.values()].filter(
-    (s) => s.current.length > 0 && s.baseline.length >= MIN_BASELINE,
+    (s) => s.current.length > 0 && baselineRunsFor(s) >= MIN_BASELINE_RUNS,
   );
 
   if (testable.length === 0) {
     const withCurrent = [...series.values()].filter((s) => s.current.length > 0);
-    const thinBaseline = withCurrent.filter((s) => s.baseline.length < MIN_BASELINE);
+    const thinBaseline = withCurrent.filter(
+      (s) => baselineRunsFor(s) < MIN_BASELINE_RUNS,
+    );
+    const haveRuns = Math.max(0, ...withCurrent.map(baselineRunsFor));
 
     console.log(`  Nothing testable yet. Series points written for this run.\n`);
     console.log(`  ${series.size} series in scope · ${withCurrent.length} have samples in this run`);
@@ -193,7 +211,7 @@ export async function analyze(opts: { run?: string }) {
           `  current corpus (${corpusVersionId.slice(0, 8)}).\n` +
           `\n  This is deliberate, not a bug: a changed corpus is a changed question,\n` +
           `  so the baseline restarts rather than pooling across it. Detection\n` +
-          `  resumes once ${MIN_BASELINE} runs have accumulated on this corpus.`,
+          `  resumes at ${MIN_BASELINE_RUNS} baseline runs on this corpus — ${haveRuns} so far, so ${Math.max(0, MIN_BASELINE_RUNS - haveRuns)} more.`,
       );
     }
     if (dropped.degraded > 0) {
@@ -201,7 +219,11 @@ export async function analyze(opts: { run?: string }) {
     }
     if (dropped.corpus === 0 && thinBaseline.length > 0) {
       console.log(
-        `\n  ${thinBaseline.length} series have fewer than ${MIN_BASELINE} baseline samples. Keep running.`,
+        `\n  ${thinBaseline.length} series have fewer than ${MIN_BASELINE_RUNS} baseline runs ` +
+          `(${haveRuns} so far). Below that the\n` +
+          `  permutation test cannot reach a p-value small enough to survive the\n` +
+          `  multiple-comparison correction, so these abstain rather than\n` +
+          `  reporting a "no drift" that was guaranteed in advance.`,
       );
     }
     console.log();
