@@ -4,6 +4,7 @@ import Link from "next/link";
 import { cacheLife } from "next/cache";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { Canvas, CornerAction } from "@/components/canvas";
 import { Sparkline } from "./sparkline";
 import { Watercolor } from "./watercolor";
 import { ProgressRing } from "./progress-ring";
@@ -97,11 +98,14 @@ export default async function Dashboard() {
   const collecting = runs < BASELINE_RUNS;
 
   return (
-    <>
+    <Canvas>
       <Watercolor />
+      <CornerAction href="https://github.com/Shubhayu-Bhowmick/model-canary">
+        Star on GitHub
+      </CornerAction>
       <SiteHeader />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-12">
+      <main className="relative z-10 w-full px-6 py-12 sm:px-10">
         <div
           className="rise flex flex-wrap items-center justify-between gap-6"
           style={{ "--delay": "0ms" } as React.CSSProperties}
@@ -368,6 +372,6 @@ export default async function Dashboard() {
       </main>
 
       <SiteFooter />
-    </>
+    </Canvas>
   );
 }

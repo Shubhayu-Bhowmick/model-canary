@@ -9,7 +9,7 @@ export function Watercolor() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
+      className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
     >
       <div
         className="bloom"
@@ -19,7 +19,7 @@ export function Watercolor() {
           width: "58vw",
           height: "58vw",
           background:
-            "radial-gradient(circle, color-mix(in oklab, var(--color-sage) 78%, transparent), transparent 68%)",
+            "radial-gradient(circle, color-mix(in oklab, var(--color-sage) 58%, transparent), transparent 68%)",
           animation: "drift-a 34s ease-in-out infinite",
         }}
       />
@@ -31,7 +31,7 @@ export function Watercolor() {
           width: "52vw",
           height: "52vw",
           background:
-            "radial-gradient(circle, color-mix(in oklab, var(--color-kraft) 62%, transparent), transparent 66%)",
+            "radial-gradient(circle, color-mix(in oklab, var(--color-kraft) 48%, transparent), transparent 66%)",
           animation: "drift-b 41s ease-in-out infinite",
         }}
       />
@@ -43,7 +43,7 @@ export function Watercolor() {
           width: "60vw",
           height: "60vw",
           background:
-            "radial-gradient(circle, color-mix(in oklab, var(--color-drift) 34%, transparent), transparent 70%)",
+            "radial-gradient(circle, color-mix(in oklab, var(--color-drift) 24%, transparent), transparent 70%)",
           animation: "drift-c 48s ease-in-out infinite",
         }}
       />
@@ -55,7 +55,7 @@ export function Watercolor() {
           width: "40vw",
           height: "40vw",
           background:
-            "radial-gradient(circle, color-mix(in oklab, var(--color-sage-deep) 46%, transparent), transparent 68%)",
+            "radial-gradient(circle, color-mix(in oklab, var(--color-sage-deep) 32%, transparent), transparent 68%)",
           animation: "drift-a 56s ease-in-out infinite reverse",
         }}
       />

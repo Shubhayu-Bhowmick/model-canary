@@ -179,3 +179,75 @@ body {
   }
   .glass-hover:hover { transform: none; }
 }
+
+/* ------------------------------------------------------------- blueprint -- */
+
+/*
+ * Graph paper under the whole canvas. Two line weights so it reads as a
+ * drafting grid rather than a table, and faint enough that a sparkline drawn
+ * on top of it still wins. A background that competes with a chart has
+ * stopped being a background.
+ */
+@utility canvas-panel {
+  background-color: var(--color-paper);
+  background-image:
+    linear-gradient(
+      to right,
+      color-mix(in oklab, var(--color-sage) 22%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--color-sage) 22%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to right,
+      color-mix(in oklab, var(--color-sage) 11%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--color-sage) 11%, transparent) 1px,
+      transparent 1px
+    );
+  background-size:
+    160px 160px,
+    160px 160px,
+    32px 32px,
+    32px 32px;
+}
+
+/* A card that breaks the row: outlined, lifted, overlapping its neighbours. */
+@utility card-raised {
+  position: relative;
+  z-index: 10;
+  background: var(--color-raised);
+  border: 1.5px solid var(--color-sage-deep);
+  border-radius: 22px;
+  box-shadow:
+    0 2px 4px rgba(26, 25, 21, 0.04),
+    0 24px 48px -20px rgba(26, 25, 21, 0.26);
+}
+
+@utility card-flat {
+  background: color-mix(in oklab, var(--color-surface) 80%, transparent);
+  border: 1px solid var(--color-rule);
+  border-radius: 22px;
+}
+
+/* Overlapping accent badge, as the reference floats over its card row. */
+@utility float-badge {
+  position: absolute;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 999px;
+  background: var(--color-sage-deep);
+  color: var(--color-paper);
+  padding: 13px 22px;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 14px 30px -12px rgba(26, 25, 21, 0.4);
+}
