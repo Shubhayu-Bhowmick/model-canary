@@ -44,7 +44,10 @@ export async function score(opts: { run?: string }) {
   console.log(`\ncanary score · run ${runId} · ${rows.length} samples · scorer ${SCORER_VERSION}\n`);
 
   const tally = { pass: 0, fail: 0, unscorable: 0 };
-  const perCase = new Map<string, number[]>();
+  // Keyed by TARGET and case, never case alone. Pooling across targets would
+  // hide the thing this project exists to find: one model moving while the
+  // others hold still.
+  const perSeries = new Map<string, { target: string; caseKey: string; values: number[] }>();
   const failures: string[] = [];
 
   for (const row of rows) {
@@ -75,12 +78,17 @@ export async function score(opts: { run?: string }) {
 
     tally[result.outcome]++;
     if (result.value !== null) {
-      const list = perCase.get(row.caseKey) ?? [];
-      list.push(result.value);
-      perCase.set(row.caseKey, list);
+      const key = `${row.targetLabel}\u0000${row.caseKey}`;
+      const entry =
+        perSeries.get(key) ??
+        { target: row.targetLabel, caseKey: row.caseKey, values: [] as number[] };
+      entry.values.push(result.value);
+      perSeries.set(key, entry);
     }
     for (const a of result.assertions) {
-      if (!a.passed) failures.push(`${row.caseKey} · ${a.type}: ${a.detail}`);
+      if (!a.passed) {
+        failures.push(`${row.targetLabel} · ${row.caseKey} · ${a.type}: ${a.detail}`);
+      }
     }
   }
 
@@ -89,14 +97,23 @@ export async function score(opts: { run?: string }) {
   // The number that matters at this stage. On a PINNED control, wide variance
   // means the harness is wrong, and nothing built on top of it would mean
   // anything. This is the Phase 0 gate.
-  console.log("  case                        n   mean    variance");
-  for (const [caseKey, values] of perCase) {
-    const n = values.length;
-    const mean = values.reduce((a, b) => a + b, 0) / n;
-    const variance = values.reduce((a, b) => a + (b - mean) ** 2, 0) / n;
-    console.log(
-      `  ${caseKey.padEnd(26)} ${String(n).padStart(2)}   ${mean.toFixed(3)}   ${variance.toFixed(4)}`,
-    );
+  const byTarget = new Map<string, { target: string; caseKey: string; values: number[] }[]>();
+  for (const entry of perSeries.values()) {
+    byTarget.set(entry.target, [...(byTarget.get(entry.target) ?? []), entry]);
+  }
+
+  for (const [target, series] of byTarget) {
+    console.log(`  ${target}`);
+    console.log("    case                        n   mean    variance");
+    for (const { caseKey, values } of series) {
+      const n = values.length;
+      const mean = values.reduce((a, b) => a + b, 0) / n;
+      const variance = values.reduce((a, b) => a + (b - mean) ** 2, 0) / n;
+      console.log(
+        `    ${caseKey.padEnd(26)} ${String(n).padStart(2)}   ${mean.toFixed(3)}   ${variance.toFixed(4)}`,
+      );
+    }
+    console.log();
   }
 
   if (failures.length > 0) {
