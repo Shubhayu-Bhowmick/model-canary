@@ -11,6 +11,7 @@
 import { config } from "dotenv";
 import { neon } from "@neondatabase/serverless";
 import { Pool } from "pg";
+import { withStrictSsl } from "../lib/db/connection";
 
 config({ path: ".env.local" });
 
@@ -61,7 +62,7 @@ async function main() {
 
   // ---- direct connection, as the nightly CLI uses it --------------------
   const pool = new Pool({
-    connectionString: process.env.DATABASE_URL_UNPOOLED,
+    connectionString: withStrictSsl(process.env.DATABASE_URL_UNPOOLED),
     connectionTimeoutMillis: 20_000,
   });
 

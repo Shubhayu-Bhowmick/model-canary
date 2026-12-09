@@ -1,5 +1,6 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
+import { withStrictSsl } from "./connection";
 import * as schema from "./schema";
 
 /**
@@ -17,7 +18,7 @@ if (!process.env.DATABASE_URL_UNPOOLED) {
 }
 
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL_UNPOOLED,
+  connectionString: withStrictSsl(process.env.DATABASE_URL_UNPOOLED),
   max: 4,
   // Neon autosuspends on the free tier; the first connection pays a cold start.
   connectionTimeoutMillis: 15_000,
