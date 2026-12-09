@@ -1,0 +1,52 @@
+name: canary
+
+on:
+  schedule:
+    # Every 3 hours while the baseline is being built. 8 runs/day x 9 calls is
+    # 72 calls against a 700 budget, and it gets a 14-run baseline in two days
+    # rather than two weeks. Dial back to nightly once there is history — a
+    # baseline spread over more wall-clock time sees a wider range of
+    # server-load conditions, which is the variance we actually care about.
+    #
+    # Minute 37, not 0: hosted cron queues are most congested on the hour.
+    - cron: "37 */3 * * *"
+  workflow_dispatch:
+
+# A run must never overlap itself. The samples natural key makes a double-write
+# harmless, but two runs competing for the same provider budget is not.
+concurrency:
+  group: canary-run
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write # for `canary report`, once it exists
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # Kept as separate steps on purpose: a provider outage fails `run`
+      # without losing the scoring of whatever did come back, and the job can
+      # be re-run rather than restarted. Writes are idempotent either way.
+      - name: Call targets and store raw responses
+        env:
+          DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: npm run canary -- run
+
+      - name: Score stored samples
+        if: always() # scoring needs no provider; run it even if `run` failed
+        env:
+          DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
+        run: npm run canary -- score

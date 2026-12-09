@@ -1,0 +1,68 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    # The replay provider means the entire pipeline is testable with no API
+    # keys and no network. A throwaway Postgres gives it somewhere to write.
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: canary_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL_UNPOOLED: postgresql://postgres:postgres@localhost:5432/canary_ci
+      CANARY_PROVIDER_MODE: replay
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the corpus lint diffs against the base ref
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      # Fails the PR if any existing case changed its prompt in place.
+      # Immutability stops being a convention and becomes a rule.
+      - name: Corpus immutability
+        env:
+          CANARY_BASE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'HEAD~1' }}
+        run: npm run lint:corpus
+
+      - name: Migrate
+        run: npm run db:migrate
+
+      # The whole pipeline, end to end, deterministically, with no secrets.
+      - name: Pipeline against replay fixtures
+        run: |
+          npm run canary -- run
+          npm run canary -- score
+
+      - name: Build
+        run: npm run build
