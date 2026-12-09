@@ -22,6 +22,36 @@ export interface AssertionResult {
   type: string;
   passed: boolean;
   detail?: string;
+  /**
+   * Set when the assertion could not be evaluated because of a fault on OUR
+   * side — a schema file that was not loaded, a pattern that does not
+   * compile. Distinct from `passed: false`, which is a statement about the
+   * model. Scoring our own misconfiguration as a model failure is the same
+   * category error as scoring a truncation as one, and it is the error this
+   * harness exists to avoid making.
+   */
+  harnessError?: boolean;
+}
+
+/** Compile a pattern, or report it as our fault rather than the model's. */
+function compilePattern(
+  type: string,
+  pattern: string,
+): { re: RegExp } | { error: AssertionResult } {
+  try {
+    return { re: new RegExp(pattern) };
+  } catch (err) {
+    return {
+      error: {
+        type,
+        passed: false,
+        harnessError: true,
+        detail: `pattern does not compile: /${pattern}/ — ${
+          err instanceof Error ? err.message : String(err)
+        }`,
+      },
+    };
+  }
 }
 
 export interface ScoreResult {
@@ -118,9 +148,11 @@ function checkAssertion(
       }
       const schema = schemas[assertion.schemaRef];
       if (!schema) {
+        // Our corpus is missing a file. The model did nothing wrong.
         return {
           type: assertion.type,
           passed: false,
+          harnessError: true,
           detail: `schema not loaded: ${assertion.schemaRef}`,
         };
       }
@@ -184,7 +216,9 @@ function checkAssertion(
     }
 
     case "every_line_matches": {
-      const re = new RegExp(assertion.pattern);
+      const compiled = compilePattern(assertion.type, assertion.pattern);
+      if ("error" in compiled) return compiled.error;
+      const re = compiled.re;
       const lines = nonEmptyLines(text);
       const bad = lines.filter((l) => !re.test(l));
       return {
@@ -240,7 +274,9 @@ function checkAssertion(
 
     case "regex": {
       const shouldMatch = assertion.shouldMatch ?? true;
-      const matched = new RegExp(assertion.pattern).test(text);
+      const compiled = compilePattern(assertion.type, assertion.pattern);
+      if ("error" in compiled) return compiled.error;
+      const matched = compiled.re.test(text);
       return {
         type: assertion.type,
         passed: matched === shouldMatch,
@@ -274,6 +310,18 @@ export function scoreSample(
   const assertions = evalCase.assertions.map((a) =>
     checkAssertion(a, result.completionText as string, schemas),
   );
+  // A fault on our side makes the whole sample unscorable. Averaging around
+  // it would quietly publish a lower score caused by our own configuration.
+  const broken = assertions.filter((a) => a.harnessError);
+  if (broken.length > 0) {
+    return {
+      outcome: "unscorable",
+      value: null,
+      assertions,
+      reason: broken.map((a) => a.detail ?? a.type).join("; "),
+    };
+  }
+
   const passed = assertions.filter((a) => a.passed).length;
   const value = assertions.length === 0 ? 1 : passed / assertions.length;
 

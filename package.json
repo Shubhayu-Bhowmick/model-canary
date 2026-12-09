@@ -14,7 +14,7 @@
     "canary": "tsx cli/index.ts",
     "lint:corpus": "tsx scripts/lint-corpus.ts",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "tsx tests/stats.test.ts && tsx tests/detector.test.ts"
+    "test": "tsx tests/stats.test.ts && tsx tests/scorers.test.ts && tsx tests/detector.test.ts"
   },
   "dependencies": {
     "@google/genai": "^3.8.0",
