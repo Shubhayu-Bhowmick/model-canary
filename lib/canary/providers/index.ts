@@ -46,7 +46,17 @@ const REGISTRY: Record<
     // 20/day does not permit even one run. If yours is the low figure, give
     // this target a corpus subset in config/targets.yaml rather than
     // dropping the cadence for every other target.
-    limits: { rpm: 10, rpd: 250, tpm: 250_000 },
+    // MEASURED, not published. A 429 on 2026-12-10 named the real figure for
+    // this project: limit 20 requests/day, quota
+    // GenerateRequestsPerDayPerProjectPerModel-FreeTier, for
+    // gemini-3.8-flash — which is what gemini-flash-latest currently
+    // resolves to. The docs tables still say 250. Per MODEL and per PROJECT,
+    // so switching the alias to a different tier gets a different budget.
+    //
+    // A full run is 21 calls, so one run cannot complete inside this quota.
+    // Anything pointing at this alias needs a reduced corpus, a slower
+    // cadence, or a cheaper model.
+    limits: { rpm: 10, rpd: 20, tpm: 250_000 },
   },
   mistral: {
     baseURL: "https://api.mistral.ai/v1",
