@@ -45,6 +45,10 @@ jobs:
         env:
           DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          # Empty until the secret exists. Harmless while the Gemini target
+          # is commented out — a provider key is only read when a target
+          # using it is active.
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: npm run canary -- run
 
       - name: Score stored samples
