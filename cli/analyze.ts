@@ -1,0 +1,285 @@
+import { readFile } from "node:fs/promises";
+import { and, desc, eq, inArray } from "drizzle-orm";
+import { parse } from "yaml";
+import { db, closeDb } from "../lib/db/client.node";
+import {
+  cases, driftEvents, runTargets, runs, samples, scores, seriesPoints, targets,
+} from "../lib/db/schema";
+import { mean, variance } from "../lib/canary/stats";
+import { detect, type SeriesInput } from "../lib/canary/detect";
+import { SCORER_VERSION } from "../lib/canary/scorers";
+
+interface DetectorConfig {
+  baselineRuns: number;
+  effectFloor: number;
+  fdrQ: number;
+  confirmationRuns: number;
+  resolveAfterRuns: number;
+  degradedThreshold: number;
+  cusumK: number;
+  cusumH: number;
+  minStdDev: number;
+  permutations: number;
+}
+
+interface SeriesKey {
+  targetId: string;
+  targetLabel: string;
+  targetRole: string;
+  skill: string;
+}
+
+const keyOf = (s: SeriesKey) => `${s.targetId}\u0000${s.skill}`;
+
+export async function analyze(opts: { run?: string }) {
+  const cfg = parse(
+    await readFile("config/detector.yaml", "utf8"),
+  ) as DetectorConfig;
+
+  // The window plus the run under test.
+  const recent = await db
+    .select({ id: runs.id, startedAt: runs.startedAt, corpusVersionId: runs.corpusVersionId })
+    .from(runs)
+    .where(eq(runs.status, "complete"))
+    .orderBy(desc(runs.startedAt))
+    .limit(cfg.baselineRuns + 1);
+
+  if (recent.length === 0) {
+    console.log("\nNo completed runs.\n");
+    await closeDb();
+    return;
+  }
+
+  const target = opts.run && opts.run !== "latest" ? opts.run : recent[0].id;
+  const targetIndex = recent.findIndex((r) => r.id === target);
+  if (targetIndex === -1) {
+    console.error(`Run ${target} is not among the last ${cfg.baselineRuns + 1} completed runs.`);
+    process.exit(1);
+  }
+
+  const baselineRunIds = recent.slice(targetIndex + 1).map((r) => r.id);
+  const allRunIds = [target, ...baselineRunIds];
+
+  console.log(
+    `\ncanary analyze · run ${target}\n` +
+      `baseline ${baselineRunIds.length} of ${cfg.baselineRuns} runs · scorer ${SCORER_VERSION}\n`,
+  );
+
+  // ---- which targets were degraded, per run ---------------------------
+  const degraded = new Set<string>();
+  for (const row of await db
+    .select({ runId: runTargets.runId, targetId: runTargets.targetId })
+    .from(runTargets)
+    .where(and(inArray(runTargets.runId, allRunIds), eq(runTargets.degraded, true)))) {
+    degraded.add(`${row.runId}\u0000${row.targetId}`);
+  }
+
+  // ---- every scored sample in the window ------------------------------
+  const rows = await db
+    .select({
+      runId: samples.runId,
+      targetId: samples.targetId,
+      targetLabel: targets.label,
+      targetRole: targets.role,
+      skill: cases.skill,
+      corpusVersionId: cases.corpusVersionId,
+      value: scores.value,
+      outcome: scores.outcome,
+    })
+    .from(scores)
+    .innerJoin(samples, eq(samples.id, scores.sampleId))
+    .innerJoin(targets, eq(targets.id, samples.targetId))
+    .innerJoin(cases, eq(cases.id, samples.caseId))
+    .where(and(inArray(samples.runId, allRunIds), eq(scores.scorerVersion, SCORER_VERSION)));
+
+  const corpusVersionId = recent[targetIndex].corpusVersionId;
+
+  // Series are keyed by target and skill, and only the CURRENT corpus
+  // version is compared. A corpus change means the question changed, and
+  // pooling across it would be exactly the mistake the key exists to prevent.
+  const series = new Map<
+    string,
+    SeriesKey & { current: number[]; baseline: number[]; perRun: Map<string, number[]>; unscorable: number; n: number }
+  >();
+
+  for (const r of rows) {
+    if (r.corpusVersionId !== corpusVersionId) continue;
+    if (degraded.has(`${r.runId}\u0000${r.targetId}`)) continue;
+
+    const k = keyOf(r);
+    const entry =
+      series.get(k) ??
+      {
+        targetId: r.targetId,
+        targetLabel: r.targetLabel,
+        targetRole: r.targetRole,
+        skill: r.skill,
+        current: [] as number[],
+        baseline: [] as number[],
+        perRun: new Map<string, number[]>(),
+        unscorable: 0,
+        n: 0,
+      };
+
+    if (r.outcome === "unscorable" || r.value === null) {
+      entry.unscorable++;
+    } else {
+      entry.n++;
+      (r.runId === target ? entry.current : entry.baseline).push(r.value);
+      entry.perRun.set(r.runId, [...(entry.perRun.get(r.runId) ?? []), r.value]);
+    }
+    series.set(k, entry);
+  }
+
+  // ---- materialise series points for the run under test ---------------
+  for (const s of series.values()) {
+    if (s.current.length === 0) continue;
+    await db
+      .insert(seriesPoints)
+      .values({
+        runId: target,
+        targetId: s.targetId,
+        skill: s.skill,
+        scorerVersion: SCORER_VERSION,
+        corpusVersionId,
+        n: s.current.length,
+        mean: mean(s.current),
+        variance: variance(s.current),
+        unscorableRate: s.unscorable / Math.max(s.unscorable + s.current.length, 1),
+      })
+      .onConflictDoNothing();
+  }
+
+  // ---- test every series ----------------------------------------------
+  const testable = [...series.values()].filter(
+    (s) => s.current.length > 0 && s.baseline.length >= 3,
+  );
+
+  if (testable.length === 0) {
+    console.log(
+      `  Not enough history to test yet. Series points written for this run.\n` +
+        `  Detection needs at least 3 baseline runs per series.\n`,
+    );
+    await closeDb();
+    return;
+  }
+
+  const byKey = new Map(testable.map((s) => [keyOf(s), s]));
+
+  const inputs: SeriesInput[] = testable.map((s) => ({
+    key: keyOf(s),
+    role: s.targetRole,
+    current: s.current,
+    baseline: s.baseline,
+    trailingMeans: [...s.perRun.entries()]
+      .filter(([runId]) => runId !== target)
+      .map(([, v]) => mean(v)),
+  }));
+
+  const { flagged: flaggedVerdicts, controlMoved } = detect(inputs, {
+    effectFloor: cfg.effectFloor,
+    fdrQ: cfg.fdrQ,
+    cusumK: cfg.cusumK,
+    cusumH: cfg.cusumH,
+    minStdDev: cfg.minStdDev,
+    permutations: cfg.permutations,
+  });
+
+  const flagged = flaggedVerdicts.map((v) => ({
+    v,
+    s: byKey.get(v.key)!,
+  }));
+
+  console.log(`  ${testable.length} series tested · ${flagged.length} past both gates`);
+  if (controlMoved) {
+    console.log(
+      `  ! a control moved — events published as harness-suspect, not model drift`,
+    );
+  }
+  console.log();
+
+  // ---- open, confirm, resolve -----------------------------------------
+  const open = await db
+    .select()
+    .from(driftEvents)
+    .where(inArray(driftEvents.status, ["watching", "confirmed"]));
+
+  const openByKey = new Map(
+    open.map((e) => [`${e.targetId}\u0000${e.skill}`, e]),
+  );
+  const flaggedKeys = new Set(flagged.map((f) => f.v.key));
+
+  for (const { v, s: ser } of flagged) {
+    const k = v.key;
+    const existing = openByKey.get(k);
+    const cause = controlMoved ? "harness_suspect" : "model";
+
+    if (!existing) {
+      await db.insert(driftEvents).values({
+        targetId: ser.targetId,
+        skill: ser.skill,
+        scorerVersion: SCORER_VERSION,
+        delta: v.delta,
+        pValue: v.p,
+        qValue: v.q,
+        effectSize: v.d,
+        cause,
+        status: "watching",
+      });
+      console.log(
+        `  WATCHING  ${ser.targetLabel} · ${ser.skill}  ` +
+          `Δ${v.delta.toFixed(3)} q=${v.q.toFixed(4)}` +
+          (v.cusumAlarm ? `  cusum:${v.cusumAlarm}` : ""),
+      );
+    } else if (existing.status === "watching") {
+      // Second consecutive run agreeing. This is the confirmation gate, and
+      // it is the single largest reduction in false alarms available.
+      await db
+        .update(driftEvents)
+        .set({
+          status: "confirmed",
+          confirmedAt: new Date(),
+          delta: v.delta,
+          pValue: v.p,
+          qValue: v.q,
+          effectSize: v.d,
+          cause,
+        })
+        .where(eq(driftEvents.id, existing.id));
+      console.log(
+        `  CONFIRMED ${ser.targetLabel} · ${ser.skill}  ` +
+          `Δ${v.delta.toFixed(3)} q=${v.q.toFixed(4)}  cause=${cause}`,
+      );
+    }
+  }
+
+  // An open event whose series has sat inside the band for long enough.
+  for (const [k, event] of openByKey) {
+    if (flaggedKeys.has(k)) continue;
+    const s = series.get(k);
+    if (!s) continue;
+
+    const recentMeans = [...s.perRun.entries()]
+      .slice(-cfg.resolveAfterRuns)
+      .map(([, v]) => mean(v));
+    const quiet =
+      recentMeans.length >= cfg.resolveAfterRuns &&
+      recentMeans.every(
+        (m) => Math.abs(m - mean(s.baseline)) < cfg.effectFloor,
+      );
+
+    if (quiet) {
+      await db
+        .update(driftEvents)
+        .set({ status: "resolved", resolvedAt: new Date() })
+        .where(eq(driftEvents.id, event.id));
+      console.log(`  RESOLVED  ${s.targetLabel} · ${s.skill}`);
+    }
+  }
+
+  if (flagged.length === 0 && openByKey.size === 0) {
+    console.log("  No drift. Every series is inside its band.");
+  }
+  console.log();
+  await closeDb();
+}

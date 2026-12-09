@@ -52,6 +52,12 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      - name: Detector tests
+        # A drift detector that has never been shown to detect drift is a
+        # decorative chart. These inject a known regression and assert that
+        # exactly one event fires on the right series, with controls quiet.
+        run: npm run test
+
       # Fails the PR if any existing case changed its prompt in place.
       # Immutability stops being a convention and becomes a rule.
       - name: Corpus immutability

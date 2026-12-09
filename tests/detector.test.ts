@@ -1,0 +1,108 @@
+import { detect, type SeriesInput } from "../lib/canary/detect";
+
+const P = { effectFloor: 0.05, fdrQ: 0.1, cusumK: 0.5, cusumH: 5, minStdDev: 0.01, permutations: 4000 };
+
+const TARGETS = [
+  { label: "gpt-oss-120b", role: "control" },
+  { label: "gpt-oss-20b", role: "control" },
+  { label: "qwen3.8-27b", role: "control" },
+];
+const SKILLS = ["json_adherence", "instruction_following", "arithmetic", "tool_call_shape", "refusal_boundary", "summ_faithfulness", "long_context"];
+
+/** 14 baseline runs x 3 samples, flat at `level`, plus optional jitter. */
+function build(level: number, jitter = 0) {
+  const baseline: number[] = [];
+  const trailingMeans: number[] = [];
+  for (let r = 0; r < 14; r++) {
+    const run = [0, 1, 2].map((i) => level - ((r + i) % 3 === 0 ? jitter : 0));
+    baseline.push(...run);
+    trailingMeans.push(run.reduce((a, b) => a + b, 0) / 3);
+  }
+  return { baseline, trailingMeans };
+}
+
+function scenario(
+  name: string,
+  mutate: (key: string, role: string) => { current: number[]; jitter?: number } | null,
+) {
+  const inputs: SeriesInput[] = [];
+  for (const t of TARGETS) for (const sk of SKILLS) {
+    const key = `${t.label}·${sk}`;
+    const m = mutate(key, t.role);
+    const { baseline, trailingMeans } = build(1.0, m?.jitter ?? 0);
+    inputs.push({ key, role: t.role, current: m?.current ?? [1, 1, 1], baseline, trailingMeans });
+  }
+  const { flagged, controlMoved } = detect(inputs, P);
+  return { flagged, controlMoved, n: inputs.length };
+}
+
+let failures = 0;
+const show = (label: string, pass: boolean, detail: string) => {
+  if (!pass) failures++;
+  console.log(`  ${pass ? " ok " : "FAIL"}  ${label.padEnd(50)} ${detail}`);
+};
+
+console.log("\ndetector — injected drift\n");
+
+// 1. nothing happened
+let r = scenario("quiet", () => null);
+show("21 flat series → no alarms", r.flagged.length === 0, `${r.flagged.length} flagged of ${r.n}`);
+
+// 2. one series drops hard, everything else flat
+r = scenario("one drop", (key) =>
+  key === "qwen3.8-27b·arithmetic" ? { current: [0.833, 0.833, 0.833] } : null);
+show("one 0.167 drop → exactly 1 flagged",
+  r.flagged.length === 1 && r.flagged[0].key === "qwen3.8-27b·arithmetic",
+  r.flagged.map((f) => `${f.key} Δ${f.delta.toFixed(3)} q=${f.q.toFixed(4)}`).join(", "));
+
+// 3. a change too small to act on
+r = scenario("below floor", (key) =>
+  key === "qwen3.8-27b·arithmetic" ? { current: [0.98, 0.98, 0.98] } : null);
+show("0.02 drop → below the effect floor, not reported",
+  r.flagged.length === 0, `${r.flagged.length} flagged (Δ0.02 < floor 0.05)`);
+
+// 4. everything moves together — the harness, not the models
+r = scenario("harness", () => ({ current: [0.9, 0.9, 0.9] }));
+show("all 21 move together → control gate trips",
+  r.controlMoved && r.flagged.length === 21, `controlMoved=${r.controlMoved}, ${r.flagged.length} flagged`);
+
+// 5. the slope a pairwise test is blind to
+const slopeInputs: SeriesInput[] = [];
+for (const t of TARGETS) for (const sk of SKILLS) {
+  const key = `${t.label}·${sk}`;
+  const slipping = key === "gpt-oss-20b·instruction_following";
+  const baseline: number[] = []; const trailingMeans: number[] = [];
+  for (let run = 0; run < 14; run++) {
+    const lvl = slipping ? 1.0 - run * 0.006 : 1.0;
+    baseline.push(lvl, lvl, lvl); trailingMeans.push(lvl);
+  }
+  slopeInputs.push({
+    key, role: t.role,
+    current: slipping ? [0.92, 0.92, 0.92] : [1, 1, 1],
+    baseline, trailingMeans,
+  });
+}
+const slope = detect(slopeInputs, P);
+show("slow decline → caught by cusum",
+  slope.flagged.some((f) => f.key === "gpt-oss-20b·instruction_following" && f.cusumAlarm === "down"),
+  slope.flagged.map((f) => `${f.key} cusum=${f.cusumAlarm}`).join(", ") || "none");
+
+// 6. the guard
+r = scenario("degenerate", (key) =>
+  key === "qwen3.8-27b·arithmetic" ? { current: [0.833, 0.833, 0.833] } : null);
+const g = r.flagged[0];
+show("zero-variance baseline → finite effect size",
+  g !== undefined && Number.isFinite(g.d) && g.degenerate,
+  g ? `d=${g.d.toFixed(1)} degenerate=${g.degenerate}` : "no verdict");
+
+// 7. noisy but unchanged
+r = scenario("noisy", () => ({ current: [1, 0.667, 1], jitter: 0.333 }));
+show("noisy series, same distribution → no alarm",
+  r.flagged.length === 0, `${r.flagged.length} flagged of ${r.n}`);
+console.log();
+
+if (failures > 0) {
+  console.error(`\n  ${failures} check(s) failed.\n`);
+  process.exit(1);
+}
+console.log("  all checks passed\n");

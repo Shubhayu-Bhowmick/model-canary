@@ -9,7 +9,7 @@ import { cases, corpusVersions, runs, runTargets, samples, targets } from "../li
 import { CORPUS_FILES, loadCorpus, loadTargets } from "../lib/canary/corpus";
 import { createProvider, providerLimits, ReplayProvider } from "../lib/canary/providers";
 import { FATAL_ERRORS } from "../lib/canary/types";
-import type { EvalCase, ErrorKind, TargetConfig } from "../lib/canary/types";
+import type { EvalCase, ErrorKind } from "../lib/canary/types";
 
 
 const TARGETS_PATH = "config/targets.yaml";

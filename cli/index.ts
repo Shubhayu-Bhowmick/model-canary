@@ -41,6 +41,15 @@ program
     await score({ run: opts.run });
   });
 
+program
+  .command("analyze")
+  .description("Test each series against its baseline and open drift events")
+  .option("--run <id>", "run id, or 'latest'", "latest")
+  .action(async (opts) => {
+    const { analyze } = await import("./analyze");
+    await analyze({ run: opts.run });
+  });
+
 program.parseAsync().catch((err) => {
   console.error(err instanceof Error ? err.message : err);
   process.exit(1);

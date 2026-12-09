@@ -1,6 +1,6 @@
 import { and, desc, eq, sql } from "drizzle-orm";
 import { getDb } from "./client";
-import { cases, runTargets, runs, samples, scores, targets } from "./schema";
+import { cases, driftEvents, runTargets, runs, samples, scores, targets } from "./schema";
 import { SCORER_VERSION } from "../canary/scorers";
 
 export interface SeriesRow {
@@ -20,9 +20,10 @@ export interface SeriesRow {
 /**
  * Per run, per target, per case: the mean score and sample count.
  *
- * Computed from `scores` directly rather than from `series_points`, because
- * the analyse phase does not exist yet. When it does, this reads the cache
- * instead — `series_points` is derived from exactly this and safe to rebuild.
+ * Computed from `scores` directly rather than from `series_points`. The cache
+ * is written by `canary analyze`, but reading the source keeps the chart
+ * correct even when the analyse phase has not run for the newest run yet.
+ * `series_points` is derived from exactly this query and safe to rebuild.
  */
 export async function recentSeries(runLimit = 40): Promise<SeriesRow[]> {
   const db = getDb();
@@ -155,4 +156,54 @@ export async function degradedInLatestRun(): Promise<DegradedTarget[]> {
     reason: r.reason ?? "unknown",
     callsMade: r.callsMade,
   }));
+}
+
+
+export interface DriftEventRow {
+  id: string;
+  targetLabel: string;
+  targetRole: string;
+  skill: string;
+  status: "watching" | "confirmed" | "resolved" | "suppressed";
+  cause: "model" | "harness_suspect" | "host_suspect";
+  delta: number | null;
+  qValue: number | null;
+  effectSize: number | null;
+  openedAt: Date;
+  confirmedAt: Date | null;
+}
+
+/**
+ * Events that are still live: watching or confirmed.
+ *
+ * `watching` has passed every statistical gate once. `confirmed` has passed
+ * them on two consecutive runs, which is the claim worth acting on. Both are
+ * shown, because hiding the first run of a real regression to look confident
+ * is the failure mode this project exists to argue against.
+ */
+export async function openDriftEvents(): Promise<DriftEventRow[]> {
+  const db = getDb();
+  return db
+    .select({
+      id: driftEvents.id,
+      targetLabel: targets.label,
+      targetRole: targets.role,
+      skill: driftEvents.skill,
+      status: driftEvents.status,
+      cause: driftEvents.cause,
+      delta: driftEvents.delta,
+      qValue: driftEvents.qValue,
+      effectSize: driftEvents.effectSize,
+      openedAt: driftEvents.openedAt,
+      confirmedAt: driftEvents.confirmedAt,
+    })
+    .from(driftEvents)
+    .innerJoin(targets, eq(targets.id, driftEvents.targetId))
+    .where(
+      and(
+        eq(driftEvents.scorerVersion, SCORER_VERSION),
+        sql`${driftEvents.status} in ('watching', 'confirmed')`,
+      ),
+    )
+    .orderBy(desc(driftEvents.openedAt));
 }

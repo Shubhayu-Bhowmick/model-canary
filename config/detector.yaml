@@ -1,0 +1,48 @@
+# Detector parameters.
+#
+# These live in git, not in the environment. A threshold is a reviewable
+# decision; secrets go in the environment, judgement goes in version control.
+#
+# Changing any of these invalidates historical comparisons, so every change
+# belongs in the commit log and on the parameters page with its reason.
+
+# Trailing completed runs to test against. Long enough to estimate variance,
+# short enough to follow genuine change. Degraded runs are excluded from the
+# window rather than counted as zero.
+baselineRuns: 14
+
+# Below this absolute change in mean, nothing is reported however small the
+# p-value. Significance says a change is real; this says it matters. Both
+# gates must pass.
+effectFloor: 0.05
+
+# False discovery rate across each run's family of tests. More tolerant than
+# 0.05 because the confirmation gate catches the remainder.
+fdrQ: 0.10
+
+# Consecutive runs that must agree before an event is confirmed. The single
+# largest reduction in false alarms available, at one run of latency.
+confirmationRuns: 2
+
+# Consecutive runs inside the band before an open event auto-resolves.
+# Deliberately asymmetric with confirmation: slow to open, slower to close.
+resolveAfterRuns: 3
+
+# Above this unscorable rate a target's run is excluded entirely. Provider
+# trouble is not model drift.
+degradedThreshold: 0.10
+
+# CUSUM. k is the shift size in standard deviations the chart is tuned to
+# find quickly; h is the decision threshold.
+cusumK: 0.5
+cusumH: 5.0
+
+# Floor for the standard deviation used in standardisation. Every control
+# series currently has a variance of exactly zero, which would otherwise
+# divide by zero. A zero-variance baseline that moves is genuinely
+# surprising, so the floor keeps the result finite rather than discarding it.
+minStdDev: 0.01
+
+# Permutation resamples. Deterministic: seeded, so the same stored samples
+# always produce the same p-value.
+permutations: 10000

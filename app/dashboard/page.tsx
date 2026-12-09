@@ -9,13 +9,13 @@ import { Sparkline } from "./sparkline";
 import { Watercolor } from "./watercolor";
 import { ProgressRing } from "./progress-ring";
 import {
+  openDriftEvents,
   degradedInLatestRun,
   latestRun,
   recentSeries,
   runCount,
   type SeriesRow,
 } from "@/lib/db/queries";
-import { SCORER_VERSION } from "@/lib/canary/scorers";
 
 export const metadata: Metadata = {
   title: "Dashboard",
@@ -70,13 +70,14 @@ async function loadDashboard() {
   // burn free-tier compute for no freshness, and Neon autosuspends besides.
   cacheLife("minutes");
 
-  const [rows, run, runs, degraded] = await Promise.all([
+  const [rows, run, runs, degraded, events] = await Promise.all([
     recentSeries(40),
     latestRun(),
     runCount(),
     degradedInLatestRun(),
+    openDriftEvents(),
   ]);
-  return { series: toSeries(rows), run, runs, degraded };
+  return { series: toSeries(rows), run, runs, degraded, events };
 }
 
 export default async function Dashboard() {
@@ -126,6 +127,68 @@ export default async function Dashboard() {
             <p className="font-semibold">The dashboard could not reach the database.</p>
             <p className="mt-2 font-mono text-sm text-ink-2">{error}</p>
           </div>
+        )}
+
+        {!error && (data?.events ?? []).length > 0 && (
+          <section
+            className="rise mt-8"
+            style={{ "--delay": "60ms" } as React.CSSProperties}
+          >
+            <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-ink-2">
+              Open drift events
+            </h2>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              {(data?.events ?? []).map((e) => {
+                const confirmed = e.status === "confirmed";
+                const suspect = e.cause === "harness_suspect";
+                return (
+                  <div
+                    key={e.id}
+                    className={`glass p-6 ${
+                      suspect
+                        ? "border-watch/40"
+                        : confirmed
+                          ? "border-drift/50"
+                          : "border-watch/30"
+                    }`}
+                  >
+                    <div className="flex items-baseline justify-between gap-3">
+                      <p className="font-semibold">{e.targetLabel}</p>
+                      <span
+                        className={`font-mono text-[0.68rem] uppercase tracking-[0.14em] ${
+                          confirmed ? "text-drift" : "text-watch"
+                        }`}
+                      >
+                        {e.status}
+                      </span>
+                    </div>
+                    <p className="mt-1 font-mono text-sm text-ink-2">
+                      {e.skill.replace(/_/g, " ")}
+                    </p>
+                    <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1 font-mono text-sm">
+                      {e.delta !== null && (
+                        <span>
+                          Δ{e.delta > 0 ? "+" : ""}
+                          {e.delta.toFixed(3)}
+                        </span>
+                      )}
+                      {e.qValue !== null && <span className="text-ink-2">q={e.qValue.toFixed(4)}</span>}
+                      {e.effectSize !== null && (
+                        <span className="text-ink-2">d={e.effectSize.toFixed(1)}</span>
+                      )}
+                    </div>
+                    <p className="mt-4 text-sm leading-relaxed text-ink-2">
+                      {suspect
+                        ? "A control moved in the same run, so this is published as harness-suspect rather than model drift. The measurement is in question, not the model."
+                        : confirmed
+                          ? "Passed every gate on two consecutive runs. This is the claim worth acting on."
+                          : "Passed every gate once. It is held here until a second run agrees, because one run is not evidence."}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
         )}
 
         {!error && (
