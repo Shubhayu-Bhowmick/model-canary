@@ -1,26 +1,89 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * Model Canary design tokens.
+ *
+ * Palette rule: sage is chrome, never status. "Steady" has no colour at all —
+ * a quiet dashboard should look quiet. Colour appears only when something
+ * needs attention, so the one warm thing on the page is always the problem.
+ */
+@theme {
+  /* Surfaces */
+  --color-paper: #f2eee5;
+  --color-surface: #fbf9f4;
+  --color-raised: #ffffff;
+  --color-rule: #e0dacd;
+  --color-rule-strong: #cfc7b6;
+
+  /* Ink */
+  --color-ink: #1a1915;
+  --color-ink-2: #6b665c;
+  --color-ink-3: #938d81;
+
+  /* Brand — chrome only. Fails text contrast below ~20px: fills and borders. */
+  --color-sage: #6f8169;
+  --color-sage-deep: #4a5845;
+  --color-sage-tint: #e8ede4;
+
+  /* Accents */
+  --color-kraft: #c19a6b;
+  --color-kraft-tint: #f4ead9;
+
+  /* Status. Separated by treatment as well as hue, never by colour alone. */
+  --color-drift: #b3492a;
+  --color-drift-tint: #f9e7e0;
+  --color-watch: #9a6b14;
+  --color-watch-tint: #f7edd9;
+  --color-degraded: #7a746a;
+  --color-degraded-tint: #ede9e0;
+
+  /* Type */
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-newsreader), ui-serif, Georgia, serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+
+  /* Radii */
+  --radius-card: 14px;
+  --radius-chip: 9px;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
+  /* Offset for the sticky header when jumping to an anchor. */
+  scroll-padding-top: 5rem;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Soft, object-like elevation. Cards sit on the paper rather than being
+   drawn on it — a hairline alone reads flat against a warm ground. */
+@utility card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  box-shadow:
+    0 1px 2px rgba(26, 25, 21, 0.04),
+    0 8px 24px -12px rgba(26, 25, 21, 0.1);
+}
+
+@utility rule-dotted {
+  background-image: radial-gradient(var(--color-rule-strong) 1px, transparent 1px);
+  background-size: 6px 6px;
+}
+
+::selection {
+  background: var(--color-sage-tint);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-sage-deep);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
