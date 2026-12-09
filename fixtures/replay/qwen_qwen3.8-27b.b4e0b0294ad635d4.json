@@ -1,0 +1,33 @@
+{
+  "id": "chatcmpl-226eea42-1884-4960-a1ca-5ec515836dea",
+  "object": "chat.completion",
+  "created": 1796821978,
+  "model": "qwen/qwen3.8-27b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "400 — Bad Request\n401 — Unauthorized\n403 — Forbidden\n404 — Not Found\n405 — Method Not Allowed"
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "queue_time": 0.051878295,
+    "prompt_tokens": 69,
+    "prompt_time": 0.004842664,
+    "completion_tokens": 34,
+    "completion_time": 0.064437212,
+    "total_tokens": 103,
+    "total_time": 0.069279876
+  },
+  "usage_breakdown": null,
+  "system_fingerprint": "fp_21e59ac2de",
+  "x_groq": {
+    "id": "req_01m9dez3emegtrerxdrkxyk8gk",
+    "seed": 1145954210
+  },
+  "service_tier": "on_demand"
+}

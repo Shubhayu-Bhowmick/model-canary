@@ -1,0 +1,33 @@
+{
+  "id": "chatcmpl-f9d25e6c-ca07-41bf-b9a7-8b964840e279",
+  "object": "chat.completion",
+  "created": 1796821972,
+  "model": "qwen/qwen3.8-27b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "- 40 services migrated off legacy scheduler\n- Two services rolled back due to latency\n- Onboarding paused to stabilise error rates"
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "queue_time": 0.047502912,
+    "prompt_tokens": 147,
+    "prompt_time": 0.011244088,
+    "completion_tokens": 29,
+    "completion_time": 0.055854925,
+    "total_tokens": 176,
+    "total_time": 0.067099013
+  },
+  "usage_breakdown": null,
+  "system_fingerprint": "fp_a1293f40b5",
+  "x_groq": {
+    "id": "req_01m9deyxk6ec9b56pcgvxgt5fm",
+    "seed": 2146380398
+  },
+  "service_tier": "on_demand"
+}

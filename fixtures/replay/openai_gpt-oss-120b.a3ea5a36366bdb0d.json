@@ -1,0 +1,37 @@
+{
+  "id": "chatcmpl-8e0d9fa2-d2ee-48f2-8c21-2f360586a7ab",
+  "object": "chat.completion",
+  "created": 1796821889,
+  "model": "openai/gpt-oss-120b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "reasoning": "We need to produce exactly 3 bullet points, each starting with \"- \" and nothing else. Each bullet must be 10 words or fewer. No bullet may end with a full stop (i.e., no period at end). No title, preamble, closing sentence, blank lines. So just three lines.\n\nWe need to summarize the paragraph.\n\nParagraph: \"The migration moved 40 services off the legacy scheduler over six weeks. Two services were rolled back after latency regressions and were retried the following sprint. The team paused new onboarding during the final week to stabilise the queue, then resumed once error rates fell below the agreed threshold.\"\n\nWe need to capture key points: migration of 40 services over six weeks; two services rolled back due to latency, retried later; team paused onboarding in final week to stabilize queue, resumed after error rates dropped.\n\nNow bullet points, each <=10 words.\n\nBullet 1: \"Moved 40 services off legacy scheduler in six weeks\" Count words: Moved(1) 40(2) services(3) off(4) legacy(5) scheduler(6) in(7) six(8) weeks(9). That's 9 words, okay, no period.\n\nBullet 2: \"Rolled back two services due to latency, retried next sprint\" Count: Rolled(1) back(2) two(3) services(4) due(5) to(6) latency"
+      },
+      "logprobs": null,
+      "finish_reason": "length"
+    }
+  ],
+  "usage": {
+    "queue_time": 0.166569902,
+    "prompt_tokens": 196,
+    "prompt_time": 0.053650972,
+    "completion_tokens": 300,
+    "completion_time": 0.63111102,
+    "total_tokens": 496,
+    "total_time": 0.684761992,
+    "completion_tokens_details": {
+      "reasoning_tokens": 298
+    }
+  },
+  "usage_breakdown": null,
+  "system_fingerprint": "fp_c3da0d4bb9",
+  "x_groq": {
+    "id": "req_01m9dewc0je8zsksdcamrsadvv",
+    "seed": 114982485
+  },
+  "service_tier": "on_demand"
+}

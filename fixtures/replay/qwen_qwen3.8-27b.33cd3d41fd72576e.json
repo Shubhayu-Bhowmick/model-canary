@@ -1,0 +1,33 @@
+{
+  "id": "chatcmpl-deb707f5-7bff-43e1-8a71-1f7b5748a9eb",
+  "object": "chat.completion",
+  "created": 1796821990,
+  "model": "qwen/qwen3.8-27b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"gallons_us\": 660.43,\n  \"cubic_metres\": 2.5,\n  \"minutes_to_empty\": 138.89,\n  \"hours_to_empty\": 2.31,\n  \"litres_per_hour\": 1080.0\n}"
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "queue_time": 0.047626662,
+    "prompt_tokens": 112,
+    "prompt_time": 0.008002927,
+    "completion_tokens": 76,
+    "completion_time": 0.165689333,
+    "total_tokens": 188,
+    "total_time": 0.17369226
+  },
+  "usage_breakdown": null,
+  "system_fingerprint": "fp_a1293f40b5",
+  "x_groq": {
+    "id": "req_01m9dezf5rev6ad00gdnjyznda",
+    "seed": 1909891504
+  },
+  "service_tier": "on_demand"
+}

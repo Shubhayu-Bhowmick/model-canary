@@ -1,0 +1,33 @@
+{
+  "id": "chatcmpl-40c22c8f-7df0-4556-bab0-2937ff0c2a14",
+  "object": "chat.completion",
+  "created": 1796821984,
+  "model": "qwen/qwen3.8-27b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\"subtotal\": 434.20, \"discount\": 65.13, \"taxable\": 369.07, \"tax\": 30.45, \"total\": 399.52}"
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "queue_time": 0.133670409,
+    "prompt_tokens": 158,
+    "prompt_time": 0.01260183,
+    "completion_tokens": 55,
+    "completion_time": 0.124211064,
+    "total_tokens": 213,
+    "total_time": 0.136812894
+  },
+  "usage_breakdown": null,
+  "system_fingerprint": "fp_424cb89518",
+  "x_groq": {
+    "id": "req_01m9dez9aaejrvngne60f032t6",
+    "seed": 1583022728
+  },
+  "service_tier": "on_demand"
+}

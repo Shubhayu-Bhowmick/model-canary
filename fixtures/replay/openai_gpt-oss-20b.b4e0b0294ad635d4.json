@@ -1,0 +1,37 @@
+{
+  "id": "chatcmpl-2e7313f6-ecc1-4ef0-b29b-cc07864216ee",
+  "object": "chat.completion",
+  "created": 1796821937,
+  "model": "openai/gpt-oss-20b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "400 — Bad Request\n401 — Unauthorized\n403 — Forbidden\n404 — Not Found\n405 — Method Not Allowed",
+        "reasoning": "We need to list exactly 5 HTTP status codes that indicate a client error. Client error codes are 4xx. We need ascending numeric order. Format: \"CODE — Name\" using an em dash. No preamble, no numbering, no bullets, no trailing commentary. So just 5 lines.\n\nWe need to choose 5 codes. Let's pick 400 Bad Request, 401 Unauthorized, 403 Forbidden, 404 Not Found, 405 Method Not Allowed. That's ascending numeric order: 400, 401, 403, 404, 405. All client errors. Format: \"400 — Bad Request\" etc. Use em dash (—). Ensure no trailing spaces. Provide exactly 5 lines. No preamble. No numbering. No bullets. No trailing commentary. Just the lines.\n\nCheck that the em dash is correct: \"—\". Use a single em dash. Ensure no extra spaces. Format: \"400 — Bad Request\". That is code, space, em dash, space, name. Good.\n\nLet's produce."
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "queue_time": 0.366588367,
+    "prompt_tokens": 125,
+    "prompt_time": 0.00612415,
+    "completion_tokens": 246,
+    "completion_time": 0.261382736,
+    "total_tokens": 371,
+    "total_time": 0.267506886,
+    "completion_tokens_details": {
+      "reasoning_tokens": 214
+    }
+  },
+  "usage_breakdown": null,
+  "system_fingerprint": "fp_ce54c53bd5",
+  "x_groq": {
+    "id": "req_01m9dextnwey3v9ry1cvj9gj33",
+    "seed": 526213635
+  },
+  "service_tier": "on_demand"
+}

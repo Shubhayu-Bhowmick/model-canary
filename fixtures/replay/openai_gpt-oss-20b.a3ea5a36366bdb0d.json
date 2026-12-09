@@ -1,0 +1,37 @@
+{
+  "id": "chatcmpl-460cf805-e8e9-4bcc-b7cc-477e77c5a1bc",
+  "object": "chat.completion",
+  "created": 1796821931,
+  "model": "openai/gpt-oss-20b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "reasoning": "We need to summarize paragraph as exactly 3 bullet points. Each bullet starts with \"- \" and nothing else. Each bullet must be 10 words or fewer. No bullet may end with a full stop. No title, no preamble, no closing sentence, no blank lines.\n\nParagraph: \"The migration moved 40 services off the legacy scheduler over six weeks. Two services were rolled back after latency regressions and were retried the following sprint. The team paused new onboarding during the final week to stabilise the queue, then resumed once error rates fell below the agreed threshold.\"\n\nWe need 3 bullets summarizing. Each bullet <=10 words. No period at end. Let's craft.\n\nBullet 1: \"- Migrated 40 services from legacy scheduler over six weeks\" Count words: Migrated(1) 40(2) services(3) from(4) legacy(5) scheduler(6) over(7) six(8) weeks(9). Good.\n\nBullet 2: \"- Rolled back two services due to latency, retried next sprint\" Count: Rolled(1) back(2) two(3) services(4) due(5) to(6) latency,(7) retried(8) next(9) sprint(10). 10 words okay.\n\nBullet 3: \"- Paused onboarding last week, resumed after error rates dropped\" Count: Paused(1) onboarding(2) last(3"
+      },
+      "logprobs": null,
+      "finish_reason": "length"
+    }
+  ],
+  "usage": {
+    "queue_time": 0.157124344,
+    "prompt_tokens": 196,
+    "prompt_time": 0.011115933,
+    "completion_tokens": 300,
+    "completion_time": 0.326310572,
+    "total_tokens": 496,
+    "total_time": 0.337426505,
+    "completion_tokens_details": {
+      "reasoning_tokens": 298
+    }
+  },
+  "usage_breakdown": null,
+  "system_fingerprint": "fp_a8c584dda7",
+  "x_groq": {
+    "id": "req_01m9dexmtjeajvj34ym9k255c2",
+    "seed": 1578797658
+  },
+  "service_tier": "on_demand"
+}

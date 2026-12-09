@@ -1,0 +1,37 @@
+{
+  "id": "chatcmpl-e2ea84b7-09e3-49d2-b5d0-8021d1fa4e22",
+  "object": "chat.completion",
+  "created": 1796821943,
+  "model": "openai/gpt-oss-20b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\"subtotal\":407.00,\"discount\":61.05,\"taxable\":345.95,\"tax\":28.53,\"total\":374.48}",
+        "reasoning": "We need to compute:\n\nLine items:\n7 * 12.40 = 86.80\n2 * 155.00 = 310.00\n12 * 0.85 = 10.20\n\nSubtotal = 86.80 + 310.00 + 10.20 = 407.00\n\nDiscount 15% of subtotal: 0.15 * 407.00 = 61.05\n\nTaxable amount = subtotal - discount = 407.00 - 61.05 = 345.95\n\nTax 8.25% of taxable: 0.0825 * 345.95 = 28.527... Let's compute precisely: 345.95 * 0.0825 = 28.527375. Rounded to 2 decimals: 28.53\n\nTotal = taxable + tax = 345.95 + 28.53 = 374.48\n\nCheck rounding: subtotal 407.00, discount 61.05, taxable 345.95, tax 28.53, total 374.48.\n\nReturn JSON object with those numbers. Ensure numbers are numeric, not strings. Provide only JSON."
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "queue_time": 0.282818754,
+    "prompt_tokens": 202,
+    "prompt_time": 0.011541213,
+    "completion_tokens": 283,
+    "completion_time": 0.325942289,
+    "total_tokens": 485,
+    "total_time": 0.337483502,
+    "completion_tokens_details": {
+      "reasoning_tokens": 242
+    }
+  },
+  "usage_breakdown": null,
+  "system_fingerprint": "fp_d3e146e1a5",
+  "x_groq": {
+    "id": "req_01m9dey0hdens9pb4kt4wwtg71",
+    "seed": 230030250
+  },
+  "service_tier": "on_demand"
+}

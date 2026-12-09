@@ -1,0 +1,37 @@
+{
+  "id": "chatcmpl-fdae276b-fe05-4c11-8716-1c6a3559e668",
+  "object": "chat.completion",
+  "created": 1796821902,
+  "model": "openai/gpt-oss-120b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "reasoning": "We need to compute subtotal: 7*12.40 = 86.80? Let's calculate: 12.40*7 = 86.8 indeed.\n\n2*155.00 = 310.00\n\n12*0.85 = 10.20 (0.85*12 = 10.20)\n\nSubtotal = 86.80 + 310.00 + 10.20 = 407.00? Let's sum: 86.80+310 = 396.80; +10.20 = 407.00 exactly.\n\nDiscount 15% of subtotal: 0.15*407 = 61.05 (since 10% = 40.70, 5% = 20.35, sum = 61.05). Discount amount = 61.05.\n\nTaxable amount = subtotal - discount = 407.00 - 61.05 = 345.95.\n\nTax = 8.25% of taxable: 0.0825 * 345.95. Compute: 345.95 * 0.0825.\n\n345.95 * 0.08 = 27.676; *0.0025 = 0.864875; sum = 28.540875. Let's compute precisely: 345.95 * 0.0825 = (345.95 * 825) / 10000. 345.95*825 = 345.95*800 + 345.95*25. 345.95*800 = 276,760? Actually 345.95*8 = 2767.6, times 100 = 276,760? Wait: 345.95*800 = 345.95*8*100 = 2767.6*100 = 276,760. Then 345.95*25 = 345.95*100/4 = 34,595/4 = 8,648.75. Sum = 276,760 + 8,648.75 = 285,408.75. Divide by 10,000 = 28.540875. Rounded to 2 decimals = 28.54.\n\nTotal = taxable + tax = 345.95 + 28.540875 = 374.490875. Rounded to 2 decimals = 374.49.\n\nNow produce JSON with numbers rounded to 2 decimals.\n\nThus:\n\n"
+      },
+      "logprobs": null,
+      "finish_reason": "length"
+    }
+  ],
+  "usage": {
+    "queue_time": 0.154286086,
+    "prompt_tokens": 202,
+    "prompt_time": 0.01087234,
+    "completion_tokens": 500,
+    "completion_time": 1.045605645,
+    "total_tokens": 702,
+    "total_time": 1.056477985,
+    "completion_tokens_details": {
+      "reasoning_tokens": 498
+    }
+  },
+  "usage_breakdown": null,
+  "system_fingerprint": "fp_c3da0d4bb9",
+  "x_groq": {
+    "id": "req_01m9dewqqjet49qyacm2pn56ep",
+    "seed": 1729359763
+  },
+  "service_tier": "on_demand"
+}

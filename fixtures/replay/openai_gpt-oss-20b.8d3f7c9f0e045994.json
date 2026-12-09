@@ -1,7 +1,7 @@
 {
-  "id": "chatcmpl-12b18de2-7f92-4822-bec8-e86484a47cde",
+  "id": "chatcmpl-3f1a6fe8-f1ae-4bc4-afcc-93731d3b8219",
   "object": "chat.completion",
-  "created": 1796820924,
+  "created": 1796821919,
   "model": "openai/gpt-oss-20b",
   "choices": [
     {
@@ -16,22 +16,22 @@
     }
   ],
   "usage": {
-    "queue_time": 0.367911863,
+    "queue_time": 0.365572736,
     "prompt_tokens": 176,
-    "prompt_time": 0.009726094,
+    "prompt_time": 0.008486181,
     "completion_tokens": 176,
-    "completion_time": 0.196116106,
+    "completion_time": 0.186641335,
     "total_tokens": 352,
-    "total_time": 0.2058422,
+    "total_time": 0.195127516,
     "completion_tokens_details": {
       "reasoning_tokens": 126
     }
   },
   "usage_breakdown": null,
-  "system_fingerprint": "fp_487ff4efc6",
+  "system_fingerprint": "fp_f102a3179c",
   "x_groq": {
-    "id": "req_01m9ddyxf0ex1ab7ym3j4g1swq",
-    "seed": 41688578
+    "id": "req_01m9dex93cep4s0gejqpr82fmv",
+    "seed": 497151746
   },
   "service_tier": "on_demand"
 }

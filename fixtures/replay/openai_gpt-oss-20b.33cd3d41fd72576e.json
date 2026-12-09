@@ -1,0 +1,37 @@
+{
+  "id": "chatcmpl-a8d54c54-ab84-459d-bd32-ebd98ea5c3da",
+  "object": "chat.completion",
+  "created": 1796821949,
+  "model": "openai/gpt-oss-20b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "",
+        "reasoning": "We need to compute:\n\nTank holds 2,500 litres. Pump moves 18 litres per minute.\n\nCompute gallons_us: convert 2500 litres to US gallons. 1 US gallon = 3.785411784 litres. So 2500 / 3.785411784 = ?\n\nCompute: 2500 / 3.785411784 ≈ 660.224... Let's calculate precisely: 3.785411784 * 660 = 2499. (3.785411784*660 = 3.785411784*600 + *60 = 2271.2470704 + 227.12470704 = 2498.37177744). So 660 gives 2498.37. Need 2500. 2500-2498.37177744 = 1.62822256. Divide by 3.785411784 = 0.430. So 660.43. Let's compute more precisely: 2500 / 3.785411784 = ?\n\nWe can do high precision: 3.785411784 * 660.5 = 3.785411784*660 + 3.785411784*0.5 = 2498.37177744 + 1.892705892 = 2500.264483332. Slightly high. So 660.48 maybe. Let's compute 660.48: 3.785411784*660.48 = 3.785411784*660 + 3.785411784*0.48 = 2498.37177744 + 1.817, let's compute: 3.785411784*0.48 = 1.817, 3.785411784*0.48 = 3.785411784*48/100 = (3.785411784*48)/100. 3.785411784*48 = 3.785411784*50 - *2 = 189.2705892 - 7.570823568 = 181.699765632. Divide by 100 = 1.81699765632. Add to 2498.37177744 = 2500.18877509632. Slightly high. 660.47: 3.785411784*0.47 = 3.785411784*47/100 = (3.785411784"
+      },
+      "logprobs": null,
+      "finish_reason": "length"
+    }
+  ],
+  "usage": {
+    "queue_time": 0.367679119,
+    "prompt_tokens": 162,
+    "prompt_time": 0.009069758,
+    "completion_tokens": 500,
+    "completion_time": 0.521979461,
+    "total_tokens": 662,
+    "total_time": 0.531049219,
+    "completion_tokens_details": {
+      "reasoning_tokens": 498
+    }
+  },
+  "usage_breakdown": null,
+  "system_fingerprint": "fp_816fc87d18",
+  "x_groq": {
+    "id": "req_01m9dey6cwe4v8gs9e756zjp46",
+    "seed": 953918005
+  },
+  "service_tier": "on_demand"
+}

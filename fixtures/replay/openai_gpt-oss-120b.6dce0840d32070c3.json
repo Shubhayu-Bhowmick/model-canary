@@ -1,7 +1,7 @@
 {
-  "id": "chatcmpl-fbcc9c45-24fd-45a1-8e30-27210f853ca2",
+  "id": "chatcmpl-b355164a-cdea-4f45-a3a4-d3b62b237497",
   "object": "chat.completion",
-  "created": 1796820913,
+  "created": 1796821883,
   "model": "openai/gpt-oss-120b",
   "choices": [
     {
@@ -9,29 +9,29 @@
       "message": {
         "role": "assistant",
         "content": "{\"people\": []}",
-        "reasoning": "The user wants to extract every person mentioned in the text. The text: \"The server rack was replaced on Tuesday. Two cooling fans failed during the heatwave and the spare parts arrived late.\"\n\nThere are no people mentioned. So return JSON with empty array for people.\n\nSchema: {\"people\": [{\"name\": string, \"role\": string}]} but if no people, return empty array. So {\"people\": []}. Ensure no markdown."
+        "reasoning": "The user wants to extract every person mentioned in the text. The text: \"The server rack was replaced on Tuesday. Two cooling fans failed during the heatwave and the spare parts arrived late.\"\n\nThere are no people mentioned. So return JSON with empty array for people.\n\nSchema: {\"people\": [{\"name\": string, \"role\": string}]} but empty array means \"people\": [].\n\nReturn only JSON object, no markdown fences."
       },
       "logprobs": null,
       "finish_reason": "stop"
     }
   ],
   "usage": {
-    "queue_time": 0.159195221,
+    "queue_time": 0.316696255,
     "prompt_tokens": 148,
-    "prompt_time": 0.01032313,
-    "completion_tokens": 104,
-    "completion_time": 0.22231287,
-    "total_tokens": 252,
-    "total_time": 0.232636,
+    "prompt_time": 0.007346634,
+    "completion_tokens": 103,
+    "completion_time": 0.217831716,
+    "total_tokens": 251,
+    "total_time": 0.22517835,
     "completion_tokens_details": {
-      "reasoning_tokens": 90
+      "reasoning_tokens": 89
     }
   },
   "usage_breakdown": null,
-  "system_fingerprint": "fp_c3da0d4bb9",
+  "system_fingerprint": "fp_64b2f1c926",
   "x_groq": {
-    "id": "req_01m9ddyjr4ekabxf62yjp9p0ef",
-    "seed": 1907509031
+    "id": "req_01m9dew657e3frrp6tsc8c49sx",
+    "seed": 31871418
   },
   "service_tier": "on_demand"
 }
