@@ -60,6 +60,16 @@ program
     await suppress({ event: opts.event, list: opts.list });
   });
 
+program
+  .command("models")
+  .description("List the models a provider will serve this key")
+  .requiredOption("--provider <name>", "groq, gemini, cerebras or mistral")
+  .option("--filter <text>", "only ids containing this text")
+  .action(async (opts) => {
+    const { models } = await import("./models");
+    await models({ provider: opts.provider, filter: opts.filter });
+  });
+
 program.parseAsync().catch((err) => {
   console.error(err instanceof Error ? err.message : err);
   process.exit(1);

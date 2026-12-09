@@ -1,0 +1,42 @@
+name: models
+
+# Ask a provider what it will serve this account's key.
+#
+# Read-only: it lists model ids and touches neither the database nor the
+# corpus. It exists because model ids rot — Groq retired eight models from
+# its free tier mid-build — and because free-tier availability differs per
+# account, so the only authoritative answer comes from the key that does the
+# running, which lives here rather than on a laptop.
+on:
+  workflow_dispatch:
+    inputs:
+      provider:
+        description: "groq, gemini, cerebras or mistral"
+        required: true
+        default: gemini
+      filter:
+        description: "only ids containing this text (optional)"
+        required: false
+        default: ""
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: List models
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+        run: |
+          npm run canary -- models \
+            --provider "${{ inputs.provider }}" \
+            ${{ inputs.filter && format('--filter "{0}"', inputs.filter) || '' }}
