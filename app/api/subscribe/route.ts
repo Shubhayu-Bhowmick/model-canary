@@ -68,6 +68,12 @@ export async function POST(request: Request) {
     // Unique on email, so re-subscribing is a no-op rather than an error —
     // and the response is identical either way, so this endpoint cannot be
     // used to test whether an address is already on the list.
+    //
+    // Deliberately this also means an address that has unsubscribed stays
+    // unsubscribed: a signup form is not a way to undo someone's opt-out,
+    // and a suppression list that a stranger can clear by typing an address
+    // is not a suppression list. The identical response is what keeps that
+    // from leaking which case applies.
     await db
       .insert(subscribers)
       .values({ email, token: randomBytes(32).toString("base64url") })

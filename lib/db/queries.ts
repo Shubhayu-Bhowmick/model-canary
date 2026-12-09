@@ -1,6 +1,6 @@
 import { and, desc, eq, sql } from "drizzle-orm";
 import { getDb } from "./client";
-import { cases, driftEvents, runTargets, runs, samples, scores, targets } from "./schema";
+import { cases, driftEvents, runTargets, runs, samples, scores, seriesPoints, targets } from "./schema";
 import { SCORER_VERSION } from "../canary/scorers";
 
 export interface SeriesRow {
@@ -228,4 +228,58 @@ export async function openDriftEvents(): Promise<DriftEventRow[]> {
       ),
     )
     .orderBy(desc(driftEvents.openedAt));
+}
+
+
+export interface SkillSeriesRow {
+  targetLabel: string;
+  targetRole: string;
+  skill: string;
+  startedAt: Date;
+  n: number;
+  mean: number;
+  variance: number;
+  unscorableRate: number;
+}
+
+/**
+ * What the detector actually tests, as it recorded it.
+ *
+ * The rest of the dashboard reads per CASE, because that is the useful
+ * granularity for a human reading a failure. The detector tests per SKILL —
+ * its series key is (target, skill, scorer, corpus) — so a visitor comparing
+ * the chart to a drift event is comparing two different things.
+ *
+ * These rows are written by `canary analyze` at the moment it tests them, so
+ * they are the detector's own record rather than a recomputation that might
+ * drift from it.
+ */
+export async function skillSeries(runLimit = 40): Promise<SkillSeriesRow[]> {
+  const db = getDb();
+
+  const recent = db
+    .select({ id: runs.id })
+    .from(runs)
+    .where(eq(runs.status, "complete"))
+    .orderBy(desc(runs.startedAt))
+    .limit(runLimit)
+    .as("recent_runs");
+
+  return db
+    .select({
+      targetLabel: targets.label,
+      targetRole: targets.role,
+      skill: seriesPoints.skill,
+      startedAt: runs.startedAt,
+      n: seriesPoints.n,
+      mean: seriesPoints.mean,
+      variance: seriesPoints.variance,
+      unscorableRate: seriesPoints.unscorableRate,
+    })
+    .from(seriesPoints)
+    .innerJoin(recent, eq(recent.id, seriesPoints.runId))
+    .innerJoin(runs, eq(runs.id, seriesPoints.runId))
+    .innerJoin(targets, eq(targets.id, seriesPoints.targetId))
+    .where(eq(seriesPoints.scorerVersion, SCORER_VERSION))
+    .orderBy(desc(runs.startedAt));
 }

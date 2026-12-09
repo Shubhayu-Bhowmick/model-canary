@@ -10,6 +10,7 @@ import { Watercolor } from "./watercolor";
 import { ProgressRing } from "./progress-ring";
 import {
   openDriftEvents,
+  skillSeries,
   degradedInLatestRun,
   latestRun,
   recentSeries,
@@ -81,14 +82,15 @@ async function loadDashboard() {
   // burn free-tier compute for no freshness, and Neon autosuspends besides.
   cacheLife("minutes");
 
-  const [rows, run, runs, degraded, events] = await Promise.all([
+  const [rows, run, runs, degraded, events, skills] = await Promise.all([
     recentSeries(40),
     latestRun(),
     runCount(),
     degradedInLatestRun(),
     openDriftEvents(),
+    skillSeries(40),
   ]);
-  return { series: toSeries(rows), run, runs, degraded, events };
+  return { series: toSeries(rows), run, runs, degraded, events, skills };
 }
 
 export default async function Dashboard() {
@@ -144,6 +146,61 @@ export default async function Dashboard() {
             <p className="font-semibold">The dashboard could not reach the database.</p>
             <p className="mt-2 font-mono text-sm text-ink-2">{error}</p>
           </div>
+        )}
+
+        {!error && (data?.skills ?? []).length > 0 && (
+          <section
+            className="rise mt-12"
+            style={{ "--delay": "40ms" } as React.CSSProperties}
+          >
+            <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-ink-2">
+              What the detector tests
+            </h2>
+            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-2">
+              The chart below this is per question. The detector works one level
+              up, per skill — these are the series it actually tests, recorded
+              by the analyse step at the moment it tested them.
+            </p>
+            <div className="glass mt-5 overflow-x-auto p-2">
+              <table className="w-full min-w-[34rem] border-collapse text-sm">
+                <thead>
+                  <tr className="text-left font-mono text-[0.68rem] uppercase tracking-[0.12em] text-ink-2">
+                    <th className="px-4 py-3 font-medium">Target</th>
+                    <th className="px-4 py-3 font-medium">Skill</th>
+                    <th className="px-4 py-3 font-medium">Mean</th>
+                    <th className="px-4 py-3 font-medium">Variance</th>
+                    <th className="px-4 py-3 font-medium">n</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(data?.skills ?? [])
+                    .filter((r) => {
+                      const newest = data?.skills?.[0]?.startedAt;
+                      return newest
+                        ? new Date(r.startedAt).getTime() ===
+                            new Date(newest).getTime()
+                        : true;
+                    })
+                    .map((r) => (
+                      <tr
+                        key={`${r.targetLabel}-${r.skill}`}
+                        className="border-t border-ink/8"
+                      >
+                        <td className="px-4 py-3 font-medium">{r.targetLabel}</td>
+                        <td className="px-4 py-3 text-ink-2">
+                          {r.skill.replace(/_/g, " ")}
+                        </td>
+                        <td className="px-4 py-3 font-mono">{r.mean.toFixed(3)}</td>
+                        <td className="px-4 py-3 font-mono text-ink-2">
+                          {r.variance.toFixed(4)}
+                        </td>
+                        <td className="px-4 py-3 font-mono text-ink-2">{r.n}</td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
         )}
 
         {!error && (data?.events ?? []).length > 0 && (

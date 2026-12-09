@@ -35,11 +35,14 @@ export function Newsletter() {
         htmlFor="newsletter-email"
         className="block text-sm font-medium text-ink"
       >
-        Get the weekly digest
+        Join the digest list
       </label>
       <p className="mt-1 text-sm text-ink-2">
-        One email a week: which models moved, which stayed flat, and what the
-        controls said. No account needed.
+        No digest is being sent yet — there is no baseline worth reporting, and
+        no sender configured. Leaving an address here puts you on the list for
+        the first one: which models moved, which stayed flat, and what the
+        controls said. Nothing is sent until there is something true to say.
+        No account needed, and you can remove yourself at any time.
       </p>
 
       <div className="mt-3 flex flex-wrap gap-2">
