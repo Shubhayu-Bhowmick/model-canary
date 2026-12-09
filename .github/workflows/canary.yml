@@ -27,7 +27,10 @@ permissions:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Raised from 30. A reasoning subject spaced at 10 rpm pushed a run to
+    # about 20 minutes, which left little margin before the job was killed
+    # mid-run — and a killed run writes a partial night rather than nothing.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 

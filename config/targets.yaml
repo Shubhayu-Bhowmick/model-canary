@@ -83,6 +83,22 @@ targets:
     role: subject
     pinned: false
     label: Gemini Flash (floating alias)
+    # A per-target ceiling, merged over the case's own params at request
+    # time. This alias points at a reasoning model, and reasoning tokens are
+    # charged against the output budget, so the shared 2000-token ceiling
+    # truncated every sample of json.order_totals — scored unscorable, which
+    # is correct, and useless, which is not.
+    #
+    # Sound here only because scores are never compared across targets: a
+    # series is compared against its own past, so what matters is that this
+    # ceiling stays fixed for this target, not that it matches anyone else's.
+    #
+    # Target params sit OUTSIDE the corpus fingerprint, which is why this
+    # costs no baseline. That is also the hazard — changing this number later
+    # silently changes what is measured without minting a new corpus version.
+    # Treat it as frozen once data exists, exactly like a prompt.
+    params:
+      max_tokens: 8000
   #
   # - key: cerebras-gpt-oss-120b
   #   provider: cerebras
