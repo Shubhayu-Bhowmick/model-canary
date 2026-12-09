@@ -50,6 +50,16 @@ program
     await analyze({ run: opts.run });
   });
 
+program
+  .command("suppress")
+  .description("Silence an open drift event without marking it resolved")
+  .option("--event <id>", "event id to suppress")
+  .option("--list", "list open events and exit")
+  .action(async (opts) => {
+    const { suppress } = await import("./suppress");
+    await suppress({ event: opts.event, list: opts.list });
+  });
+
 program.parseAsync().catch((err) => {
   console.error(err instanceof Error ? err.message : err);
   process.exit(1);

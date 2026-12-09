@@ -119,8 +119,27 @@ cp .env.example .env.local        # fill in the values below
 npm run db:migrate
 npm run canary -- run             # calls the providers
 npm run canary -- score           # scores what came back
+npm run canary -- analyze         # tests each series, opens drift events
 npm run dev
 ```
+
+### Deploying a schema change
+
+Migrations are run by hand, and the order matters:
+
+```bash
+npm run db:migrate   # FIRST, against the live database
+git push             # only then
+```
+
+Vercel builds on push and will serve the new code within seconds. A commit
+that adds a column and the query reading it will take the dashboard down for
+the gap between deploy and migration — this has already happened once here.
+Migrate first, every time.
+
+This is deliberately not automated. A workflow holding write credentials that
+applies schema changes to a live database on every push is a larger risk than
+remembering two commands in the right order.
 
 | Variable | Used by |
 | --- | --- |

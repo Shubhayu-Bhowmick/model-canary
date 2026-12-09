@@ -281,10 +281,15 @@ export async function analyze(opts: { run?: string }) {
   console.log();
 
   // ---- open, confirm, resolve -----------------------------------------
+  // Suppressed events are loaded too. They are not "open", but a suppressed
+  // series that keeps flagging would otherwise open a brand new event on the
+  // very next run, which would make suppression a button that does nothing.
   const open = await db
     .select()
     .from(driftEvents)
-    .where(inArray(driftEvents.status, ["watching", "confirmed"]));
+    .where(
+      inArray(driftEvents.status, ["watching", "confirmed", "suppressed"]),
+    );
 
   const openByKey = new Map(
     open.map((e) => [`${e.targetId}\u0000${e.skill}`, e]),
@@ -296,7 +301,14 @@ export async function analyze(opts: { run?: string }) {
     const existing = openByKey.get(k);
     const cause = v.cause;
 
-    if (!existing) {
+    if (existing?.status === "suppressed") {
+      // Keep measuring it, keep it off the dashboard. Suppression silences
+      // the alert, never the measurement.
+      console.log(
+        `  suppressed ${ser.targetLabel} · ${ser.skill}  ` +
+          `Δ${v.delta.toFixed(3)} (still flagging, not reported)`,
+      );
+    } else if (!existing) {
       await db.insert(driftEvents).values({
         targetId: ser.targetId,
         skill: ser.skill,
@@ -338,6 +350,9 @@ export async function analyze(opts: { run?: string }) {
   // An open event whose series has sat inside the band for long enough.
   for (const [k, event] of openByKey) {
     if (flaggedKeys.has(k)) continue;
+    // A suppressed event stays suppressed. Auto-resolving it would hand it
+    // back a status it could then be re-opened from.
+    if (event.status === "suppressed") continue;
     const s = series.get(k);
     if (!s) continue;
 
