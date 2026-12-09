@@ -146,6 +146,7 @@ remembering two commands in the right order.
 | `DATABASE_URL` | Dashboard — pooled Neon endpoint |
 | `DATABASE_URL_UNPOOLED` | CLI and migrations — direct endpoint |
 | `GROQ_API_KEY` | CLI only |
+| `GEMINI_API_KEY` | CLI only — optional, needed to run the subject target |
 | `CANARY_PROVIDER_MODE` | `live` or `replay` |
 
 The dashboard holds exactly one secret: a pooled connection string. No

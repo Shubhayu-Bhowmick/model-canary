@@ -29,6 +29,25 @@ const REGISTRY: Record<
     // daily figure here is our own self-imposed ceiling.
     limits: { rpm: 30, rpd: 600, tpd: 33_000 },
   },
+  gemini: {
+    // Google exposes an OpenAI-compatible surface, so Gemini needs no
+    // separate client — same request shape, same error handling, same
+    // dead-target detection as every other target.
+    baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/",
+    envKey: "GEMINI_API_KEY",
+    // VERIFY THESE AGAINST YOUR OWN PROJECT before trusting the budget.
+    // Google cut the free daily allowance for 2.5 Flash during 2025 and
+    // reports of the new figure disagree — 250/day in the docs tables,
+    // ~20/day for many accounts in practice. Limits are per PROJECT, not per
+    // key, and reset at midnight Pacific rather than UTC, so they do not line
+    // up with the run schedule. aistudio.google.com/rate-limit shows yours.
+    //
+    // At 21 calls per run and four runs a day, 250/day is comfortable and
+    // 20/day does not permit even one run. If yours is the low figure, give
+    // this target a corpus subset in config/targets.yaml rather than
+    // dropping the cadence for every other target.
+    limits: { rpm: 10, rpd: 250, tpm: 250_000 },
+  },
   mistral: {
     baseURL: "https://api.mistral.ai/v1",
     envKey: "MISTRAL_API_KEY",
