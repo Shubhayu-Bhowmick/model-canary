@@ -72,8 +72,8 @@ export function Newsletter() {
       </p>
 
       <p className="mt-1 text-xs text-ink-3">
-        We send a confirmation link first and never share the address. One click
-        unsubscribes.
+        Stored only to send the digest, never shared. A confirmation link goes
+        out with the first one, and one click unsubscribes.
       </p>
     </form>
   );

@@ -27,6 +27,27 @@ export function SiteFooter() {
           </a>
         </div>
 
+        <a
+          href="https://github.com/Shubhayu-Bhowmick/model-canary"
+          target="_blank"
+          rel="noreferrer"
+          className="mt-8 inline-flex items-center gap-2.5 rounded-full border border-rule bg-raised px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-kraft"
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 2.5l2.9 5.9 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.4l1.2-6.5L2.5 9.3l6.6-.9z" />
+          </svg>
+          Star this on GitHub
+        </a>
+
         <p className="mt-8 text-xs text-ink-3">
           Results are produced by an automated nightly run against public model
           endpoints. Not affiliated with any model provider.

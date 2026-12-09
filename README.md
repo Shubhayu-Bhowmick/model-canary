@@ -1,36 +1,162 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Model Canary
 
-## Getting Started
+**A regression test suite for hosted language models.**
 
-First, run the development server:
+Hosted models change without a version bump. Your prompts stop working and
+nobody sends a changelog. Canary runs a fixed, versioned set of prompts against
+several models every six hours, scores the answers with code rather than
+impressions, and watches for the moment behaviour moves.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+[Live dashboard](https://model-canary.vercel.app) · [Methodology](https://model-canary.vercel.app/docs)
+
+---
+
+## The premise
+
+A benchmark score is not a property of a model. It is a property of a model
+**and the apparatus that measured it**.
+
+| Finding | Source |
+| --- | --- |
+| 4–10 point spread for the same model on MMLU across three public harnesses | reproducibility study, 2024 |
+| >20% score variation from prompt wording alone | EleutherAI, *Lessons from the Trenches* |
+| Up to 76 points from prompt *formatting* — spacing, separators, capitalisation | Sclar et al. |
+
+Every one of those is a reason most model comparisons are unfalsifiable.
+Canary takes the opposite approach: **freeze the harness completely, change
+nothing, and watch only the models.** What moves when the apparatus is constant
+is signal.
+
+## The control group
+
+A number is not a finding until something tells you what it *isn't*. Alongside
+the models under test, Canary runs open-weights models whose weights cannot
+have changed.
+
+| Observation | What it means |
+| --- | --- |
+| Subject moves, controls flat | A model or vendor-side change |
+| Everything moves together | The harness, the prompt template, or the network — **not** the model |
+| One control moves, its replica doesn't | That host's serving stack changed |
+| Judge agreement falls | The measuring instrument drifted; judged scores are suspect |
+
+## How a question is scored
+
+No model grades anything here. Each case has a handful of boolean checks and
+the score is the fraction that passed.
+
+```
+Prompt:  Extract every person below and return ONLY a JSON object.
+         No prose, no markdown code fences.
+
+Answer:  ```json
+         {"people":[{"name":"Ada Lovelace","role":"mathematician"}, ...]}
+         ```
+
+  json_only      ✗  wrapped in a markdown code fence
+  json_schema    ✓  structure is correct
+  field_equals   ✓  first name is exactly "Ada Lovelace"
+
+  score = 2/3 = 0.667
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+That 0.667 is the point. The model's *content* is perfect and your parser
+would still crash on it. A human reading the answer would say it looks fine.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Two corpus tiers
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+**Tripwires** sit at the ceiling — every healthy model scores 1.000. That is
+correct for what they catch: format breakage is a step change caused by
+tuning, and a zero-variance ceiling makes any movement unambiguous.
 
-## Learn More
+**Gradient cases** stack several independent constraints on one response. What
+that buys is *resolution*: a binary case drops to 0.000 on any regression and
+tells you something broke but not how much. With six checks, a partial
+regression scores 0.833, 0.667, 0.167 — so the detector sees magnitude and
+direction instead of a cliff.
 
-To learn more about Next.js, take a look at the following resources:
+It found something on its first run. `qwen3.8-27b` computed an invoice
+subtotal of 434.20 against a true 407.00 — then carried that wrong figure
+correctly through the discount, taxable amount, tax and total. One bad
+multiplication, propagated perfectly through four dependent steps, scoring
+0.167 with zero variance across every sample. A binary case would only have
+said *failed*.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Architecture
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Four phases with durable storage between each. **Only the first spends
+provider quota**, so the other three re-run over the full history for free.
 
-## Deploy on Vercel
+```
+canary run      calls each target k times per case, stores raw responses
+canary score    pure function over stored samples — no network, no API key
+canary analyze  baselines, significance, drift events          [not built yet]
+canary report   opens GitHub issues, dedupes, resolves         [not built yet]
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- **Raw responses are the source of truth.** Everything downstream is derived
+  and rebuildable, which is what lets a rubric change re-score years of
+  history without an API call.
+- **Idempotency is enforced by the schema**, not the runner. Every write path
+  has a natural key, so a retried job or a double-fired cron physically cannot
+  duplicate a row.
+- **Three outcomes, not two.** Truncation and provider errors are
+  `unscorable`, never `fail`. Folding them together is how a bad night at a
+  provider becomes a fake capability regression.
+- **Cases are immutable.** Editing a prompt mints a new id; CI fails any PR
+  that changes an existing case's prompt hash.
+- **A replay provider** serves recorded fixtures, so the entire pipeline runs
+  in CI deterministically with no keys and no network.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+**Stack:** Next.js 16 · TypeScript · Drizzle · Neon Postgres · GitHub Actions ·
+Vercel. Runs entirely on free tiers.
+
+## Running it
+
+```bash
+npm install
+cp .env.example .env.local        # fill in the values below
+npm run db:migrate
+npm run canary -- run             # calls the providers
+npm run canary -- score           # scores what came back
+npm run dev
+```
+
+| Variable | Used by |
+| --- | --- |
+| `DATABASE_URL` | Dashboard — pooled Neon endpoint |
+| `DATABASE_URL_UNPOOLED` | CLI and migrations — direct endpoint |
+| `GROQ_API_KEY` | CLI only |
+| `CANARY_PROVIDER_MODE` | `live` or `replay` |
+
+The dashboard holds exactly one secret: a pooled connection string. No
+provider key ever reaches the web deployment, because the nightly CLI writes
+to Postgres directly from GitHub Actions — the web app never calls a model.
+
+Its only write path is the mailing-list signup, which touches one table. That
+is why the dashboard needs no authentication: there is nothing to authorise.
+
+## What this cannot do
+
+- **It cannot tell you why.** A drop is equally consistent with a model swap,
+  a quantisation change, a serving update or a safety-filter change. The
+  control group narrows the cause to a category and stops there.
+- **It cannot tell you whether a change is bad.** It measures movement against
+  a baseline, not quality.
+- **It is not a leaderboard.** The only valid comparison is a target against
+  its own past. Cross-model comparison on a corpus this size is meaningless.
+- **Results are not reproducible by re-running.** Hosted inference is not
+  deterministic: at temperature zero, one open-weights model produced 80
+  unique completions from 1,000 identical requests, because inference servers
+  batch requests and several GPU kernels are not batch-invariant. Every number
+  here is recomputable from stored samples; none is reproducible by calling
+  the provider again.
+
+## Status
+
+Collecting a baseline. The pipeline runs every six hours; drift detection
+activates once there are 14 runs to test against.
+
+---
+
+MIT

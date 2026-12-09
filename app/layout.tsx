@@ -20,13 +20,49 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
+const SITE = "https://model-canary.vercel.app";
+
+const DESCRIPTION =
+  "Hosted models change without a version bump. Canary runs a fixed set of prompts against them every six hours, scores the answers with code rather than an LLM, and uses a pinned control group to tell a real change from a measurement artefact.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE),
   title: {
     default: "Model Canary — a regression test suite for hosted LLMs",
     template: "%s · Model Canary",
   },
-  description:
-    "A benchmark score measures model plus harness. Canary holds the harness still and watches the models, so a change in score can be attributed rather than guessed at.",
+  description: DESCRIPTION,
+  applicationName: "Model Canary",
+  keywords: [
+    "LLM evaluation",
+    "model drift",
+    "regression testing",
+    "LLM monitoring",
+    "benchmark reproducibility",
+    "eval harness",
+    "prompt regression",
+  ],
+  authors: [{ name: "Shubhayu Bhowmick", url: "https://github.com/Shubhayu-Bhowmick" }],
+  creator: "Shubhayu Bhowmick",
+  openGraph: {
+    type: "website",
+    url: SITE,
+    siteName: "Model Canary",
+    title: "Model Canary — a regression test suite for hosted LLMs",
+    description: DESCRIPTION,
+    locale: "en_GB",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Model Canary — a regression test suite for hosted LLMs",
+    description: DESCRIPTION,
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large" },
+  },
+  alternates: { canonical: SITE },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

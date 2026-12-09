@@ -14,14 +14,35 @@ import type { EvalCase, ErrorKind, TargetConfig } from "../lib/canary/types";
 
 const TARGETS_PATH = "config/targets.yaml";
 
-/** Prefer the commit, fall back to the corpus's own content hash. */
-function corpusVersionKey(evalCases: EvalCase[]): string {
+/**
+ * A fingerprint of the CORPUS, not of the repository.
+ *
+ * This used to be `git rev-parse HEAD`, which was wrong in a way that would
+ * have quietly ruined every series: the series key carries corpus_version, so
+ * using the commit meant a README typo started a new series. Every push
+ * fragmented the history it was supposed to protect.
+ *
+ * Hashing the cases themselves means the version changes when, and only when,
+ * what we ask actually changes — a prompt, a parameter, an assertion. The
+ * commit is recorded alongside for traceability, not as the key.
+ */
+function corpusFingerprint(evalCases: EvalCase[]): string {
+  const digest = createHash("sha256");
+  for (const c of [...evalCases].sort((a, b) => a.id.localeCompare(b.id))) {
+    digest.update(c.id);
+    digest.update(c.promptHash);
+    digest.update(JSON.stringify(c.params));
+    digest.update(JSON.stringify(c.assertions));
+    digest.update(String(c.k));
+  }
+  return digest.digest("hex").slice(0, 40);
+}
+
+function currentCommit(): string {
   try {
-    return execSync("git rev-parse HEAD", { encoding: "utf8" }).trim();
+    return execSync("git rev-parse --short HEAD", { encoding: "utf8" }).trim();
   } catch {
-    const digest = createHash("sha256");
-    for (const c of evalCases) digest.update(`${c.id}:${c.promptHash}`);
-    return `content:${digest.digest("hex").slice(0, 40)}`;
+    return "unknown";
   }
 }
 
@@ -41,7 +62,7 @@ export async function run(opts: {
   console.log(`\ncanary run · ${evalCases.length} cases · ${roster.length} targets · mode=${mode}\n`);
 
   // ---- corpus version -------------------------------------------------
-  const versionKey = corpusVersionKey(evalCases);
+  const versionKey = corpusFingerprint(evalCases);
   await db
     .insert(corpusVersions)
     .values({ gitSha: versionKey, caseCount: evalCases.length })
@@ -112,7 +133,9 @@ export async function run(opts: {
     })
     .returning();
 
-  console.log(`run ${runRow.id}\ncorpus ${versionKey.slice(0, 12)}\n`);
+  console.log(
+    `run ${runRow.id}\ncorpus ${versionKey.slice(0, 12)} · commit ${currentCommit()}\n`,
+  );
 
   let totalOk = 0;
   let totalFailed = 0;

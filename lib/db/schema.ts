@@ -88,6 +88,11 @@ export const corpusVersions = pgTable(
   "corpus_versions",
   {
     id: uuid().defaultRandom().primaryKey(),
+    /**
+     * A fingerprint of the cases themselves — prompts, params, assertions —
+     * not of the commit. Using the commit would mean a README typo started a
+     * new series, since the series key carries corpus_version.
+     */
     gitSha: text().notNull(),
     caseCount: integer().notNull(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),

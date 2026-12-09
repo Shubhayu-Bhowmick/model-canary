@@ -32,9 +32,23 @@ export function SiteHeader() {
 
         <a
           href="https://github.com/Shubhayu-Bhowmick/model-canary"
-          className="ml-auto rounded-chip border border-rule bg-raised px-3 py-1.5 text-sm font-medium text-ink-2 transition-colors hover:border-rule-strong hover:text-ink"
+          target="_blank"
+          rel="noreferrer"
+          className="ml-auto inline-flex items-center gap-2 rounded-chip border border-rule bg-raised px-3 py-1.5 text-sm font-medium text-ink-2 transition-colors hover:border-kraft hover:text-ink"
         >
-          Source
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 2.5l2.9 5.9 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.4l1.2-6.5L2.5 9.3l6.6-.9z" />
+          </svg>
+          Star on GitHub
         </a>
       </div>
     </header>
