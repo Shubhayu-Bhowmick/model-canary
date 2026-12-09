@@ -2,9 +2,11 @@
 export function Sparkline({
   values,
   drifted = false,
+  delayMs = 0,
 }: {
   values: number[];
   drifted?: boolean;
+  delayMs?: number;
 }) {
   const W = 104;
   const H = 24;
@@ -41,6 +43,10 @@ export function Sparkline({
           strokeWidth="1.5"
           strokeLinejoin="round"
           strokeLinecap="round"
+          className="draw"
+          style={
+            { "--draw-length": W * 1.6, "--delay": `${delayMs}ms` } as React.CSSProperties
+          }
         />
       )}
       <circle
@@ -48,6 +54,8 @@ export function Sparkline({
         cy={y(last)}
         r="2.4"
         fill={drifted ? "var(--color-drift)" : "var(--color-ink-2)"}
+        className="rise"
+        style={{ "--delay": `${delayMs + 700}ms` } as React.CSSProperties}
       />
     </svg>
   );

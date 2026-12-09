@@ -5,6 +5,8 @@ import { cacheLife } from "next/cache";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Sparkline } from "./sparkline";
+import { Watercolor } from "./watercolor";
+import { ProgressRing } from "./progress-ring";
 import { latestRun, recentSeries, runCount, type SeriesRow } from "@/lib/db/queries";
 import { SCORER_VERSION } from "@/lib/canary/scorers";
 
@@ -85,20 +87,27 @@ export default async function Dashboard() {
 
   return (
     <>
+      <Watercolor />
       <SiteHeader />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-12">
-        <div className="flex flex-wrap items-baseline justify-between gap-4">
-          <h1 className="text-3xl font-extrabold tracking-tight">Latest run</h1>
-          {data?.run && (
-            <p className="font-mono text-sm text-ink-2">
-              {new Date(data.run.startedAt).toISOString().replace("T", " ").slice(0, 16)} UTC
-            </p>
-          )}
+        <div
+          className="rise flex flex-wrap items-center justify-between gap-6"
+          style={{ "--delay": "0ms" } as React.CSSProperties}
+        >
+          <div>
+            <h1 className="text-4xl font-extrabold tracking-tight">Latest run</h1>
+            {data?.run && (
+              <p className="mt-2 font-mono text-sm text-ink-2">
+                {new Date(data.run.startedAt).toISOString().replace("T", " ").slice(0, 16)} UTC
+              </p>
+            )}
+          </div>
+          <ProgressRing value={runs} total={BASELINE_RUNS} />
         </div>
 
         {error && (
-          <div className="card mt-6 border-drift/30 bg-drift-tint p-6">
+          <div className="glass rise mt-8 border-drift/30 p-7">
             <p className="font-semibold">The dashboard could not reach the database.</p>
             <p className="mt-2 font-mono text-sm text-ink-2">{error}</p>
           </div>
@@ -110,23 +119,21 @@ export default async function Dashboard() {
                 what is true — collecting a baseline — rather than "all clear",
                 which would be a claim nothing is currently checking. */}
             <div
-              className={`card mt-6 p-6 ${collecting ? "border-kraft/40 bg-kraft-tint" : "border-sage/40 bg-sage-tint"}`}
+              className="glass glass-hover rise mt-8 p-8"
+              style={{ "--delay": "80ms" } as React.CSSProperties}
             >
-              <p className="text-sm font-bold tracking-tight">
+              <p className="text-xs font-bold uppercase tracking-[0.08em] text-ink-3">
+                Status
+              </p>
+              <p className="mt-3 text-2xl font-bold tracking-tight">
                 {collecting ? "Collecting baseline" : "No drift detected"}
               </p>
-              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-2">
+              <p className="mt-3 max-w-2xl leading-relaxed text-ink-2">
                 {collecting ? (
                   <>
                     {runs} of {BASELINE_RUNS} runs recorded. Drift detection
                     activates once there is a baseline to test against — until
-                    then these are scores, not findings, and no alert can fire.{" "}
-                    <Link
-                      href="/docs/drift-detection"
-                      className="text-sage-deep underline underline-offset-2"
-                    >
-                      How detection works
-                    </Link>
+                    then these are scores, not findings, and no alert can fire.
                   </>
                 ) : (
                   <>
@@ -135,9 +142,17 @@ export default async function Dashboard() {
                   </>
                 )}
               </p>
+
+              <Link
+                href="/docs/drift-detection"
+                className="mt-6 inline-flex items-center gap-2 rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-paper transition-opacity hover:opacity-90"
+              >
+                How detection works
+                <span aria-hidden="true">&rarr;</span>
+              </Link>
             </div>
 
-            <dl className="mt-8 grid gap-6 sm:grid-cols-3">
+            <dl className="mt-6 grid gap-5 sm:grid-cols-3">
               {[
                 { label: "Completed runs", value: String(runs) },
                 { label: "Samples last run", value: String(data?.run?.samples ?? 0) },
@@ -145,18 +160,30 @@ export default async function Dashboard() {
                   label: "Unscorable last run",
                   value: `${((data?.run?.unscorableRate ?? 0) * 100).toFixed(1)}%`,
                 },
-              ].map((stat) => (
-                <div key={stat.label} className="card p-5">
+              ].map((stat, i) => (
+                <div
+                  key={stat.label}
+                  className="glass glass-hover rise p-6"
+                  style={{ "--delay": `${160 + i * 70}ms` } as React.CSSProperties}
+                >
                   <dt className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-3">
                     {stat.label}
                   </dt>
-                  <dd className="mt-2 font-mono text-2xl font-semibold">{stat.value}</dd>
+                  <dd className="mt-3 font-mono text-3xl font-semibold">{stat.value}</dd>
                 </div>
               ))}
             </dl>
 
-            <h2 className="mt-12 text-xl font-bold tracking-tight">Scores by case</h2>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-2">
+            <h2
+              className="rise mt-14 text-xl font-bold tracking-tight"
+              style={{ "--delay": "380ms" } as React.CSSProperties}
+            >
+              Scores by case
+            </h2>
+            <p
+              className="rise mt-2 max-w-2xl text-sm leading-relaxed text-ink-2"
+              style={{ "--delay": "380ms" } as React.CSSProperties}
+            >
               Each line is one case over the last {runs > 40 ? 40 : runs} runs, scored
               by <span className="font-mono">{SCORER_VERSION}</span>. The vertical
               scale is fixed at 0.7&ndash;1.0 rather than auto-fitted, so a flat
@@ -164,11 +191,14 @@ export default async function Dashboard() {
             </p>
 
             {byTarget.size === 0 ? (
-              <div className="card mt-6 p-8 text-center text-ink-2">
+              <div className="glass rise mt-6 p-10 text-center text-ink-2">
                 No scored runs yet. The first scheduled run will populate this.
               </div>
             ) : (
-              <div className="card mt-6 overflow-x-auto">
+              <div
+                className="glass rise mt-6 overflow-x-auto"
+                style={{ "--delay": "440ms" } as React.CSSProperties}
+              >
                 <table className="w-full min-w-[40rem] text-left">
                   <thead>
                     <tr className="border-b border-rule">
@@ -189,7 +219,7 @@ export default async function Dashboard() {
                         <tr>
                           <td
                             colSpan={5}
-                            className="border-b border-rule bg-sage-tint/60 px-6 py-2.5"
+                            className="border-b border-rule bg-sage-tint/50 px-6 py-3"
                           >
                             <span className="font-mono text-sm font-semibold text-sage-deep">
                               {label}
@@ -201,7 +231,7 @@ export default async function Dashboard() {
                             </span>
                           </td>
                         </tr>
-                        {series.map((s) => (
+                        {series.map((s, i) => (
                           <tr
                             key={`${label}-${s.caseKey}`}
                             className="border-b border-rule last:border-0"
@@ -209,7 +239,7 @@ export default async function Dashboard() {
                             <td className="px-6 py-4 font-mono text-sm">{s.caseKey}</td>
                             <td className="px-6 py-4 text-sm text-ink-2">{s.skill}</td>
                             <td className="px-6 py-4">
-                              <Sparkline values={s.values} />
+                              <Sparkline values={s.values} delayMs={560 + i * 110} />
                             </td>
                             <td className="px-6 py-4 font-mono text-sm font-semibold">
                               {s.latest.toFixed(3)}
