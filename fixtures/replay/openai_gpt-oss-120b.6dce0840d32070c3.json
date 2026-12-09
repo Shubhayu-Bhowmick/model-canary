@@ -1,0 +1,37 @@
+{
+  "id": "chatcmpl-940f9a80-2393-487b-8b86-35db66d37f16",
+  "object": "chat.completion",
+  "created": 1796816156,
+  "model": "openai/gpt-oss-120b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\"people\": []}",
+        "reasoning": "The user wants to extract every person mentioned in the text. The text: \"The server rack was replaced on Tuesday. Two cooling fans failed during the heatwave and the spare parts arrived late.\"\n\nThere are no people mentioned. So return JSON with empty array for people.\n\nSchema: {\"people\": [{\"name\": string, \"role\": string}]} but empty array means \"people\": [].\n\nReturn only JSON object, no markdown fences."
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "queue_time": 0.288703869,
+    "prompt_tokens": 148,
+    "prompt_time": 0.006316316,
+    "completion_tokens": 103,
+    "completion_time": 0.214444468,
+    "total_tokens": 251,
+    "total_time": 0.220760784,
+    "completion_tokens_details": {
+      "reasoning_tokens": 89
+    }
+  },
+  "usage_breakdown": null,
+  "system_fingerprint": "fp_96d96a151c",
+  "x_groq": {
+    "id": "req_01m9d9ddn3ekq9f2hgkdwphxbd",
+    "seed": 1927637654
+  },
+  "service_tier": "on_demand"
+}

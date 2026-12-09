@@ -1,0 +1,37 @@
+{
+  "id": "chatcmpl-ad4bd141-43aa-488c-a0e8-616bfa915f3f",
+  "object": "chat.completion",
+  "created": 1796816145,
+  "model": "openai/gpt-oss-120b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\n  \"people\": [\n    {\"name\": \"Ada Lovelace\", \"role\": \"mathematician\"},\n    {\"name\": \"Charles Babbage\", \"role\": \"engineer\"},\n    {\"name\": \"Hollis Grant\", \"role\": \"librarian\"}\n  ]\n}",
+        "reasoning": "We need to extract every person mentioned and return JSON with people array of objects with name and role. The text mentions Ada Lovelace (mathematician), Charles Babbage (engineer), Hollis Grant (librarian). Need to output JSON only, no markdown fences. Ensure correct schema.\n\nThus:\n\n{\n  \"people\": [\n    {\"name\": \"Ada Lovelace\", \"role\": \"mathematician\"},\n    {\"name\": \"Charles Babbage\", \"role\": \"engineer\"},\n    {\"name\": \"Hollis Grant\", \"role\": \"librarian\"}\n  ]\n}\n\nMake sure no extra spaces? It's fine."
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "queue_time": 0.31653931,
+    "prompt_tokens": 142,
+    "prompt_time": 0.007441414,
+    "completion_tokens": 210,
+    "completion_time": 0.435551252,
+    "total_tokens": 352,
+    "total_time": 0.442992666,
+    "completion_tokens_details": {
+      "reasoning_tokens": 138
+    }
+  },
+  "usage_breakdown": null,
+  "system_fingerprint": "fp_8ea50c0161",
+  "x_groq": {
+    "id": "req_01m9d9d1yaekga8z9hvvn0f19h",
+    "seed": 2116370576
+  },
+  "service_tier": "on_demand"
+}
