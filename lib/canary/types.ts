@@ -41,6 +41,8 @@ export interface EvalCase {
   /** Immutable. Editing a prompt mints a new id; it never changes in place. */
   id: string;
   skill: string;
+  /** Plain language, for the dashboard. A case id explains nothing to a reader. */
+  description: string;
   k: number;
   prompt: string;
   params: Record<string, unknown>;

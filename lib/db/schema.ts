@@ -105,6 +105,10 @@ export const cases = pgTable(
       .notNull()
       .references(() => corpusVersions.id),
     skill: text().notNull(),
+    /** Plain language for the dashboard; a case id explains nothing. */
+    description: text().notNull().default(""),
+    /** How many checks run against each answer. The score's denominator. */
+    assertionCount: integer().notNull().default(0),
     k: integer().notNull().default(3),
     params: jsonb().notNull().default({}),
     /** Hash of the fully rendered prompt. Proves the question never changed. */

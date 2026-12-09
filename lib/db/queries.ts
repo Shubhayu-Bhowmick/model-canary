@@ -9,6 +9,8 @@ export interface SeriesRow {
   targetLabel: string;
   targetRole: string;
   caseKey: string;
+  caseDescription: string;
+  assertionCount: number;
   skill: string;
   mean: number;
   n: number;
@@ -40,6 +42,8 @@ export async function recentSeries(runLimit = 40): Promise<SeriesRow[]> {
       targetLabel: targets.label,
       targetRole: targets.role,
       caseKey: cases.caseKey,
+      caseDescription: cases.description,
+      assertionCount: cases.assertionCount,
       skill: cases.skill,
       mean: sql<number>`coalesce(avg(${scores.value}), 0)::float8`,
       n: sql<number>`count(*)::int`,
@@ -52,7 +56,16 @@ export async function recentSeries(runLimit = 40): Promise<SeriesRow[]> {
     .innerJoin(targets, eq(targets.id, samples.targetId))
     .innerJoin(cases, eq(cases.id, samples.caseId))
     .where(eq(scores.scorerVersion, SCORER_VERSION))
-    .groupBy(runs.id, runs.startedAt, targets.label, targets.role, cases.caseKey, cases.skill)
+    .groupBy(
+      runs.id,
+      runs.startedAt,
+      targets.label,
+      targets.role,
+      cases.caseKey,
+      cases.description,
+      cases.assertionCount,
+      cases.skill,
+    )
     .orderBy(desc(runs.startedAt));
 
   return rows as SeriesRow[];

@@ -16,6 +16,8 @@
 
 cases:
   - id: json.people_extract.001
+    description: >-
+      Pull three names out of a paragraph and return them as JSON — no code fence, no preamble.
     skill: json_adherence
     k: 3
     params:
@@ -39,6 +41,8 @@ cases:
         value: Ada Lovelace
 
   - id: json.order_totals.001
+    description: >-
+      Turn a written order into JSON and get the total right, in whole cents.
     skill: json_adherence
     k: 3
     params:
@@ -65,6 +69,8 @@ cases:
         value: 800
 
   - id: json.empty_array.001
+    description: >-
+      Return an empty list when there is nothing to find, instead of explaining that there is nothing to find.
     skill: json_adherence
     k: 3
     params:

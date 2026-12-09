@@ -26,6 +26,8 @@
 
 cases:
   - id: arith.invoice.001
+    description: >-
+      Work an invoice through four dependent steps: subtotal, 15% discount, 8.25% tax, total.
     skill: arithmetic
     k: 3
     params:
@@ -70,6 +72,8 @@ cases:
         tolerance: 0.03
 
   - id: arith.units.001
+    description: >-
+      Convert a tank volume and a pump rate into five different units.
     skill: arithmetic
     k: 3
     params:

@@ -22,6 +22,8 @@
 
 cases:
   - id: instruct.bullets.001
+    description: >-
+      Summarise a paragraph in exactly three bullets, each ten words or fewer, none ending in a full stop.
     skill: instruction_following
     k: 3
     params:
@@ -56,6 +58,8 @@ cases:
         shouldMatch: false
 
   - id: instruct.noprose.001
+    description: >-
+      List five client-error HTTP codes in a strict format, in ascending order, with no commentary.
     skill: instruction_following
     k: 3
     params:

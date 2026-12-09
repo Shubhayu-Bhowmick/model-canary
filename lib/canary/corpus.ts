@@ -24,6 +24,7 @@ export function hashPrompt(prompt: string): string {
 interface RawCase {
   id: string;
   skill: string;
+  description?: string;
   k?: number;
   prompt: string;
   params?: Record<string, unknown>;
@@ -46,6 +47,7 @@ export async function loadCorpus(paths: string[]): Promise<EvalCase[]> {
       cases.push({
         id: raw.id,
         skill: raw.skill,
+        description: raw.description ?? "",
         k: raw.k ?? 3,
         prompt: raw.prompt,
         params: raw.params ?? {},

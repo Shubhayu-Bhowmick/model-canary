@@ -60,6 +60,8 @@ export async function run(opts: {
         caseKey: c.id,
         corpusVersionId: corpusVersion.id,
         skill: c.skill,
+        description: c.description,
+        assertionCount: c.assertions.length,
         k: c.k,
         params: c.params,
         promptHash: c.promptHash,

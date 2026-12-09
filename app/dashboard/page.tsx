@@ -29,6 +29,8 @@ interface Series {
   targetLabel: string;
   targetRole: string;
   caseKey: string;
+  caseDescription: string;
+  assertionCount: number;
   skill: string;
   values: number[];
   latest: number;
@@ -51,6 +53,8 @@ function toSeries(rows: SeriesRow[]): Series[] {
       targetLabel: head.targetLabel,
       targetRole: head.targetRole,
       caseKey: head.caseKey,
+      caseDescription: head.caseDescription,
+      assertionCount: head.assertionCount,
       skill: head.skill,
       values,
       latest: values[values.length - 1] ?? 0,
@@ -221,6 +225,47 @@ export default async function Dashboard() {
               ))}
             </dl>
 
+            <section
+              className="glass rise mt-14 p-8"
+              style={{ "--delay": "360ms" } as React.CSSProperties}
+            >
+              <h2 className="text-xl font-bold tracking-tight">
+                How to read this page
+              </h2>
+              <div className="mt-5 grid gap-7 md:grid-cols-3">
+                <div>
+                  <p className="text-sm font-semibold">Every answer is checked by code</p>
+                  <p className="mt-2 text-sm leading-relaxed text-ink-2">
+                    No AI grades these. Each question has a handful of
+                    yes-or-no checks — is it valid JSON, does it match the
+                    schema, is the total exactly right. The score is simply the
+                    fraction that passed, so{" "}
+                    <span className="font-mono">1.000</span> means every check
+                    passed and <span className="font-mono">0.667</span> means
+                    two of three did.
+                  </p>
+                </div>
+                <div>
+                  <p className="text-sm font-semibold">Flat is the good result</p>
+                  <p className="mt-2 text-sm leading-relaxed text-ink-2">
+                    These models are pinned — their weights cannot change. A
+                    flat line means the model is behaving today exactly as it
+                    did last week. This page is watching for the moment that
+                    stops being true.
+                  </p>
+                </div>
+                <div>
+                  <p className="text-sm font-semibold">A drop is not a bad model</p>
+                  <p className="mt-2 text-sm leading-relaxed text-ink-2">
+                    It means behaviour changed. A model that starts wrapping
+                    its JSON in a code fence still gives the right answer, but
+                    breaks every parser reading it. That is the kind of silent
+                    change this exists to catch.
+                  </p>
+                </div>
+              </div>
+            </section>
+
             <h2
               className="rise mt-14 text-xl font-bold tracking-tight"
               style={{ "--delay": "380ms" } as React.CSSProperties}
@@ -231,10 +276,11 @@ export default async function Dashboard() {
               className="rise mt-2 max-w-2xl text-sm leading-relaxed text-ink-2"
               style={{ "--delay": "380ms" } as React.CSSProperties}
             >
-              Each line is one case over the last {runs > 40 ? 40 : runs} runs, scored
-              by <span className="font-mono">{SCORER_VERSION}</span>. The vertical
-              scale is fixed at 0.7&ndash;1.0 rather than auto-fitted, so a flat
-              series looks flat.
+              One row per question, per model. The line shows that
+              question&rsquo;s score over the last{" "}
+              {runs > 40 ? 40 : runs} runs. Its vertical scale is fixed at
+              0.7&ndash;1.0 rather than auto-fitted, so a flat series genuinely
+              looks flat instead of being magnified into noise.
             </p>
 
             {byTarget.size === 0 ? (
@@ -249,7 +295,7 @@ export default async function Dashboard() {
                 <table className="w-full min-w-[40rem] text-left">
                   <thead>
                     <tr className="border-b border-rule">
-                      {["Case", "Skill", "Trend", "Latest", "Samples"].map((h) => (
+                      {["What it tests", "Trend over runs", "Latest score", "Answers"].map((h) => (
                         <th
                           key={h}
                           scope="col"
@@ -265,7 +311,7 @@ export default async function Dashboard() {
                       <Fragment key={label}>
                         <tr>
                           <td
-                            colSpan={5}
+                            colSpan={4}
                             className="border-b border-rule bg-sage-tint/50 px-6 py-3"
                           >
                             <span className="font-mono text-sm font-semibold text-sage-deep">
@@ -283,15 +329,32 @@ export default async function Dashboard() {
                             key={`${label}-${s.caseKey}`}
                             className="border-b border-rule last:border-0"
                           >
-                            <td className="px-6 py-4 font-mono text-sm">{s.caseKey}</td>
-                            <td className="px-6 py-4 text-sm text-ink-2">{s.skill}</td>
-                            <td className="px-6 py-4">
+                            <td className="max-w-md px-6 py-5">
+                              <p className="text-sm leading-relaxed text-ink">
+                                {s.caseDescription || s.caseKey}
+                              </p>
+                              <p className="mt-1.5 font-mono text-xs text-ink-3">
+                                {s.caseKey} · {s.skill}
+                              </p>
+                            </td>
+                            <td className="px-6 py-5">
                               <Sparkline values={s.values} delayMs={560 + i * 110} />
+                              <p className="mt-1 text-xs text-ink-3">
+                                {s.values.length} run{s.values.length === 1 ? "" : "s"}
+                              </p>
                             </td>
-                            <td className="px-6 py-4 font-mono text-sm font-semibold">
-                              {s.latest.toFixed(3)}
+                            <td className="px-6 py-5">
+                              <p className="font-mono text-sm font-semibold">
+                                {s.latest.toFixed(3)}
+                              </p>
+                              {s.assertionCount > 0 && (
+                                <p className="mt-1 text-xs text-ink-2">
+                                  {Math.round(s.latest * s.assertionCount)} of{" "}
+                                  {s.assertionCount} checks passed
+                                </p>
+                              )}
                             </td>
-                            <td className="px-6 py-4 font-mono text-sm text-ink-2">{s.n}</td>
+                            <td className="px-6 py-5 font-mono text-sm text-ink-2">{s.n}</td>
                           </tr>
                         ))}
                       </Fragment>
