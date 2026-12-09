@@ -12,7 +12,8 @@
     "db:studio": "drizzle-kit studio",
     "db:check": "tsx scripts/check-db.ts",
     "canary": "tsx cli/index.ts",
-    "lint:corpus": "tsx scripts/lint-corpus.ts"
+    "lint:corpus": "tsx scripts/lint-corpus.ts",
+    "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
     "@google/genai": "^3.8.0",

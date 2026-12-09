@@ -45,8 +45,12 @@ jobs:
 
       - run: npm ci
 
+      # `next typegen` first: LayoutProps and friends are globals Next
+      # generates into .next, and they do not exist on a cold checkout. tsc
+      # alone fails with "Cannot find name 'LayoutProps'", which says nothing
+      # about why. The typecheck script does both.
       - name: Typecheck
-        run: npx tsc --noEmit
+        run: npm run typecheck
 
       # Fails the PR if any existing case changed its prompt in place.
       # Immutability stops being a convention and becomes a rule.
