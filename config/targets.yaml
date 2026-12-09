@@ -12,9 +12,15 @@
 # anything yet. That gate comes before adding any subject.
 #
 # Model ids rot. Groq retired eight models from its free tier during 2026,
-# Llama among them, each replaced by gpt-oss. A retired id returns 404
-# forever, so the runner treats that as a distinct "gone" state and stops
-# early rather than spending the budget on a dead target.
+# Llama among them, each replaced by gpt-oss. As of 2026-12-09 its chat
+# lineup is gpt-oss (two sizes), Qwen and Allam — no Llama chat model
+# remains. A retired id returns 404 forever, so the runner treats that as a
+# distinct "gone" state and stops early rather than spending the budget on a
+# dead target.
+#
+# Scores are never compared ACROSS targets. A 27B model scoring lower than a
+# 120B one says nothing; the only valid comparison is a target against its
+# own past.
 
 targets:
   - key: groq-gpt-oss-120b
@@ -36,6 +42,21 @@ targets:
     role: control
     pinned: true
     label: gpt-oss-20b @ Groq
+
+  # A different model FAMILY on the same host, which is stronger than another
+  # size of the same one. Two sizes of gpt-oss likely share a quantisation and
+  # serving path; gpt-oss and Qwen moving together is much better evidence
+  # that Groq's platform changed rather than one model's serving.
+  #
+  # Confirmed live on 2026-12-09. Its predecessor qwen3.6-27b was retired in
+  # September — two versions of one model line inside a year, which is why the
+  # runner treats a 404 as a distinct state.
+  - key: groq-qwen3-8-27b
+    provider: groq
+    modelId: qwen/qwen3.8-27b
+    role: control
+    pinned: true
+    label: qwen3.8-27b @ Groq
 
   # Added once the control's variance is known to be tight.
   # - key: gemini-flash-latest
