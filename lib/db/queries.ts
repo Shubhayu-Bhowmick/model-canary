@@ -108,12 +108,34 @@ export async function latestRun(): Promise<RunSummary | null> {
   };
 }
 
+/**
+ * Completed runs on the CURRENT corpus version.
+ *
+ * Not every completed run ever. Series are keyed by corpus version, so
+ * editing the corpus restarts the baseline — and a progress ring counting
+ * runs the detector will never compare against would promise a readiness
+ * that is not coming. The number shown is the number that matters.
+ */
 export async function runCount(): Promise<number> {
   const db = getDb();
+  const [latest] = await db
+    .select({ corpusVersionId: runs.corpusVersionId })
+    .from(runs)
+    .where(eq(runs.status, "complete"))
+    .orderBy(desc(runs.startedAt))
+    .limit(1);
+
+  if (!latest?.corpusVersionId) return 0;
+
   const [row] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(runs)
-    .where(eq(runs.status, "complete"));
+    .where(
+      and(
+        eq(runs.status, "complete"),
+        eq(runs.corpusVersionId, latest.corpusVersionId),
+      ),
+    );
   return row?.n ?? 0;
 }
 

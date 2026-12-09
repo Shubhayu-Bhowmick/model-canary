@@ -31,6 +31,13 @@ interface SeriesKey {
 
 const keyOf = (s: SeriesKey) => `${s.targetId}\u0000${s.skill}`;
 
+/**
+ * Fewest baseline samples a permutation test is allowed to run on. Below this
+ * the smallest reachable p-value is larger than any sensible threshold, so a
+ * test could not reject however stark the change.
+ */
+const MIN_BASELINE = 3;
+
 export async function analyze(opts: { run?: string }) {
   const cfg = parse(
     await readFile("config/detector.yaml", "utf8"),
@@ -102,9 +109,21 @@ export async function analyze(opts: { run?: string }) {
     SeriesKey & { current: number[]; baseline: number[]; perRun: Map<string, number[]>; unscorable: number; n: number }
   >();
 
+  // Why rows get dropped, so the "nothing to test" branch can explain itself
+  // rather than blaming a sample count that was never the real constraint.
+  const dropped = { corpus: 0, degraded: 0 };
+  const foreignCorpusRuns = new Set<string>();
+
   for (const r of rows) {
-    if (r.corpusVersionId !== corpusVersionId) continue;
-    if (degraded.has(`${r.runId}\u0000${r.targetId}`)) continue;
+    if (r.corpusVersionId !== corpusVersionId) {
+      dropped.corpus++;
+      foreignCorpusRuns.add(r.runId);
+      continue;
+    }
+    if (degraded.has(`${r.runId}\u0000${r.targetId}`)) {
+      dropped.degraded++;
+      continue;
+    }
 
     const k = keyOf(r);
     const entry =
@@ -152,14 +171,40 @@ export async function analyze(opts: { run?: string }) {
 
   // ---- test every series ----------------------------------------------
   const testable = [...series.values()].filter(
-    (s) => s.current.length > 0 && s.baseline.length >= 3,
+    (s) => s.current.length > 0 && s.baseline.length >= MIN_BASELINE,
   );
 
   if (testable.length === 0) {
-    console.log(
-      `  Not enough history to test yet. Series points written for this run.\n` +
-        `  Detection needs at least 3 baseline runs per series.\n`,
-    );
+    const withCurrent = [...series.values()].filter((s) => s.current.length > 0);
+    const thinBaseline = withCurrent.filter((s) => s.baseline.length < MIN_BASELINE);
+
+    console.log(`  Nothing testable yet. Series points written for this run.\n`);
+    console.log(`  ${series.size} series in scope · ${withCurrent.length} have samples in this run`);
+
+    if (dropped.corpus > 0) {
+      // The usual cause, and the one worth naming. Series are keyed by corpus
+      // version on purpose: a changed corpus is a changed question, and
+      // pooling across it would compare answers to two different exams. The
+      // cost is that editing the corpus restarts every baseline, which is the
+      // correct trade and should still be said out loud.
+      console.log(
+        `\n  ${dropped.corpus} scored samples sit on a different corpus version and were\n` +
+          `  excluded. ${foreignCorpusRuns.size} of the ${allRunIds.length} runs in the window predate the\n` +
+          `  current corpus (${corpusVersionId.slice(0, 8)}).\n` +
+          `\n  This is deliberate, not a bug: a changed corpus is a changed question,\n` +
+          `  so the baseline restarts rather than pooling across it. Detection\n` +
+          `  resumes once ${MIN_BASELINE} runs have accumulated on this corpus.`,
+      );
+    }
+    if (dropped.degraded > 0) {
+      console.log(`\n  ${dropped.degraded} samples excluded from degraded target-runs.`);
+    }
+    if (dropped.corpus === 0 && thinBaseline.length > 0) {
+      console.log(
+        `\n  ${thinBaseline.length} series have fewer than ${MIN_BASELINE} baseline samples. Keep running.`,
+      );
+    }
+    console.log();
     await closeDb();
     return;
   }
