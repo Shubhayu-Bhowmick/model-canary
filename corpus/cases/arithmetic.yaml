@@ -8,10 +8,21 @@
 # ambiguous, and exactly where it is not. Penalising a model for a defensible
 # rounding choice would be measuring our own opinion, not its behaviour.
 #
-# max_tokens is 1500 because these are reasoning models: they spend tokens
-# thinking before answering, and the first run truncated most of them. A
-# truncated response is unscorable, never a wrong answer — but at 500 tokens
-# the case measured our token ceiling rather than the model.
+# max_tokens is 2000 because these are reasoning models: they spend tokens
+# thinking before answering, and at 500 the first run truncated most of them.
+# A truncated response is unscorable, never a wrong answer — but at too low a
+# ceiling the case measures our token budget rather than the model.
+#
+# 2000 is close to the practical maximum: Groq's free tier caps tokens per
+# day as well as requests, and 21 calls per target per run at four runs a day
+# puts us near that cap already.
+#
+# The ceiling is deliberate and it stays. If a model still truncates here,
+# that is a MEASUREMENT, not a bug to engineer away — it means that model
+# cannot complete this task within a documented budget. The unscorable rate
+# is a tracked series of its own, so a model that habitually truncates has a
+# stable rate, and a model that suddenly stops truncating has drifted just as
+# surely as one whose score moved.
 
 cases:
   - id: arith.invoice.001
@@ -19,7 +30,7 @@ cases:
     k: 3
     params:
       temperature: 0
-      max_tokens: 1500
+      max_tokens: 2000
     prompt: |
       Compute the following and return ONLY a JSON object. No prose, no
       markdown code fences.
@@ -63,7 +74,7 @@ cases:
     k: 3
     params:
       temperature: 0
-      max_tokens: 1500
+      max_tokens: 2000
     prompt: |
       Convert the following and return ONLY a JSON object. No prose, no
       markdown code fences.

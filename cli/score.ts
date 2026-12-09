@@ -142,8 +142,12 @@ export async function score(opts: { run?: string }) {
   }
 
   if (failures.length > 0) {
-    console.log(`\n  failed assertions (${failures.length}):`);
-    for (const f of [...new Set(failures)].slice(0, 12)) console.log(`    ${f}`);
+    const unique = [...new Set(failures)];
+    console.log(
+      `\n  failed assertions: ${unique.length} distinct, ${failures.length} across all samples`,
+    );
+    for (const f of unique.slice(0, 12)) console.log(`    ${f}`);
+    if (unique.length > 12) console.log(`    ... and ${unique.length - 12} more`);
   }
 
   console.log();
