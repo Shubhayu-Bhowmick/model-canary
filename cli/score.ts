@@ -47,7 +47,10 @@ export async function score(opts: { run?: string }) {
   // Keyed by TARGET and case, never case alone. Pooling across targets would
   // hide the thing this project exists to find: one model moving while the
   // others hold still.
-  const perSeries = new Map<string, { target: string; caseKey: string; values: number[] }>();
+  const perSeries = new Map<
+    string,
+    { target: string; caseKey: string; values: number[]; unscorable: number; reasons: Set<string> }
+  >();
   const failures: string[] = [];
 
   for (const row of rows) {
@@ -77,14 +80,27 @@ export async function score(opts: { run?: string }) {
       .onConflictDoNothing();
 
     tally[result.outcome]++;
+    // Recorded whether or not it scored. A case that is 100% unscorable used
+    // to vanish from this table entirely — the reader saw a clean report and
+    // no sign that three cases never ran. Silence is the hardest failure to
+    // notice, which is the whole reason this project exists.
+    const key = `${row.targetLabel}\u0000${row.caseKey}`;
+    const entry =
+      perSeries.get(key) ??
+      {
+        target: row.targetLabel,
+        caseKey: row.caseKey,
+        values: [] as number[],
+        unscorable: 0,
+        reasons: new Set<string>(),
+      };
     if (result.value !== null) {
-      const key = `${row.targetLabel}\u0000${row.caseKey}`;
-      const entry =
-        perSeries.get(key) ??
-        { target: row.targetLabel, caseKey: row.caseKey, values: [] as number[] };
       entry.values.push(result.value);
-      perSeries.set(key, entry);
+    } else {
+      entry.unscorable++;
+      if (result.reason) entry.reasons.add(result.reason);
     }
+    perSeries.set(key, entry);
     for (const a of result.assertions) {
       if (!a.passed) {
         failures.push(`${row.targetLabel} · ${row.caseKey} · ${a.type}: ${a.detail}`);
@@ -97,20 +113,29 @@ export async function score(opts: { run?: string }) {
   // The number that matters at this stage. On a PINNED control, wide variance
   // means the harness is wrong, and nothing built on top of it would mean
   // anything. This is the Phase 0 gate.
-  const byTarget = new Map<string, { target: string; caseKey: string; values: number[] }[]>();
+  const byTarget = new Map<
+    string,
+    { target: string; caseKey: string; values: number[]; unscorable: number; reasons: Set<string> }[]
+  >();
   for (const entry of perSeries.values()) {
     byTarget.set(entry.target, [...(byTarget.get(entry.target) ?? []), entry]);
   }
 
   for (const [target, series] of byTarget) {
     console.log(`  ${target}`);
-    console.log("    case                        n   mean    variance");
-    for (const { caseKey, values } of series) {
+    console.log("    case                        n   mean    variance   unscorable");
+    for (const { caseKey, values, unscorable, reasons } of series) {
       const n = values.length;
-      const mean = values.reduce((a, b) => a + b, 0) / n;
-      const variance = values.reduce((a, b) => a + (b - mean) ** 2, 0) / n;
+      const mean = n ? values.reduce((a, b) => a + b, 0) / n : 0;
+      const variance = n ? values.reduce((a, b) => a + (b - mean) ** 2, 0) / n : 0;
+      const note =
+        unscorable > 0
+          ? `  ${unscorable}  ${[...reasons][0] ?? ""}`
+          : "   -";
       console.log(
-        `    ${caseKey.padEnd(26)} ${String(n).padStart(2)}   ${mean.toFixed(3)}   ${variance.toFixed(4)}`,
+        `    ${caseKey.padEnd(26)} ${String(n).padStart(2)}   ` +
+          (n ? `${mean.toFixed(3)}   ${variance.toFixed(4)}` : `  -       -    `) +
+          note,
       );
     }
     console.log();

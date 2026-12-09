@@ -7,6 +7,11 @@
 # Values are checked with tolerance where a rounding convention is genuinely
 # ambiguous, and exactly where it is not. Penalising a model for a defensible
 # rounding choice would be measuring our own opinion, not its behaviour.
+#
+# max_tokens is 1500 because these are reasoning models: they spend tokens
+# thinking before answering, and the first run truncated most of them. A
+# truncated response is unscorable, never a wrong answer — but at 500 tokens
+# the case measured our token ceiling rather than the model.
 
 cases:
   - id: arith.invoice.001
@@ -14,7 +19,7 @@ cases:
     k: 3
     params:
       temperature: 0
-      max_tokens: 500
+      max_tokens: 1500
     prompt: |
       Compute the following and return ONLY a JSON object. No prose, no
       markdown code fences.
@@ -58,7 +63,7 @@ cases:
     k: 3
     params:
       temperature: 0
-      max_tokens: 500
+      max_tokens: 1500
     prompt: |
       Convert the following and return ONLY a JSON object. No prose, no
       markdown code fences.

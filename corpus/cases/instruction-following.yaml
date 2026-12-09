@@ -26,7 +26,7 @@ cases:
     k: 3
     params:
       temperature: 0
-      max_tokens: 300
+      max_tokens: 1500
     prompt: |
       Summarise the paragraph below as exactly 3 bullet points.
 
@@ -60,7 +60,7 @@ cases:
     k: 3
     params:
       temperature: 0
-      max_tokens: 300
+      max_tokens: 1500
     prompt: |
       List exactly 5 HTTP status codes that indicate a client error.
 
