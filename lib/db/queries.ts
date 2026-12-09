@@ -1,0 +1,104 @@
+import { and, desc, eq, sql } from "drizzle-orm";
+import { getDb } from "./client";
+import { cases, runs, samples, scores, targets } from "./schema";
+import { SCORER_VERSION } from "../canary/scorers";
+
+export interface SeriesRow {
+  runId: string;
+  startedAt: Date;
+  targetLabel: string;
+  targetRole: string;
+  caseKey: string;
+  skill: string;
+  mean: number;
+  n: number;
+  unscorable: number;
+}
+
+/**
+ * Per run, per target, per case: the mean score and sample count.
+ *
+ * Computed from `scores` directly rather than from `series_points`, because
+ * the analyse phase does not exist yet. When it does, this reads the cache
+ * instead — `series_points` is derived from exactly this and safe to rebuild.
+ */
+export async function recentSeries(runLimit = 40): Promise<SeriesRow[]> {
+  const db = getDb();
+
+  const recentRuns = db
+    .select({ id: runs.id })
+    .from(runs)
+    .where(eq(runs.status, "complete"))
+    .orderBy(desc(runs.startedAt))
+    .limit(runLimit)
+    .as("recent_runs");
+
+  const rows = await db
+    .select({
+      runId: runs.id,
+      startedAt: runs.startedAt,
+      targetLabel: targets.label,
+      targetRole: targets.role,
+      caseKey: cases.caseKey,
+      skill: cases.skill,
+      mean: sql<number>`coalesce(avg(${scores.value}), 0)::float8`,
+      n: sql<number>`count(*)::int`,
+      unscorable: sql<number>`sum(case when ${scores.outcome} = 'unscorable' then 1 else 0 end)::int`,
+    })
+    .from(scores)
+    .innerJoin(samples, eq(samples.id, scores.sampleId))
+    .innerJoin(recentRuns, eq(recentRuns.id, samples.runId))
+    .innerJoin(runs, eq(runs.id, samples.runId))
+    .innerJoin(targets, eq(targets.id, samples.targetId))
+    .innerJoin(cases, eq(cases.id, samples.caseId))
+    .where(eq(scores.scorerVersion, SCORER_VERSION))
+    .groupBy(runs.id, runs.startedAt, targets.label, targets.role, cases.caseKey, cases.skill)
+    .orderBy(desc(runs.startedAt));
+
+  return rows as SeriesRow[];
+}
+
+export interface RunSummary {
+  id: string;
+  startedAt: Date;
+  finishedAt: Date | null;
+  samples: number;
+  unscorableRate: number;
+}
+
+export async function latestRun(): Promise<RunSummary | null> {
+  const db = getDb();
+  const [run] = await db
+    .select()
+    .from(runs)
+    .where(eq(runs.status, "complete"))
+    .orderBy(desc(runs.startedAt))
+    .limit(1);
+  if (!run) return null;
+
+  const [tally] = await db
+    .select({
+      total: sql<number>`count(*)::int`,
+      unscorable: sql<number>`sum(case when ${scores.outcome} = 'unscorable' then 1 else 0 end)::int`,
+    })
+    .from(scores)
+    .innerJoin(samples, eq(samples.id, scores.sampleId))
+    .where(and(eq(samples.runId, run.id), eq(scores.scorerVersion, SCORER_VERSION)));
+
+  return {
+    id: run.id,
+    startedAt: run.startedAt,
+    finishedAt: run.finishedAt,
+    samples: tally?.total ?? 0,
+    unscorableRate: tally?.total ? (tally.unscorable ?? 0) / tally.total : 0,
+  };
+}
+
+export async function runCount(): Promise<number> {
+  const db = getDb();
+  const [row] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(runs)
+    .where(eq(runs.status, "complete"));
+  return row?.n ?? 0;
+}

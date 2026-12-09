@@ -2,14 +2,16 @@ name: canary
 
 on:
   schedule:
-    # Every 3 hours while the baseline is being built. 8 runs/day x 9 calls is
-    # 72 calls against a 700 budget, and it gets a 14-run baseline in two days
-    # rather than two weeks. Dial back to nightly once there is history — a
-    # baseline spread over more wall-clock time sees a wider range of
-    # server-load conditions, which is the variance we actually care about.
+    # Every 6 hours. 4 runs/day x 9 calls = 36 calls per target per day,
+    # against a Groq free tier of 1,000/day — roughly 3.6%, which leaves room
+    # to add four more targets and still run indefinitely.
+    #
+    # Also gets a 14-run baseline in about three and a half days, and 120 data
+    # points over a month, which is enough for the series to read as a real
+    # monitoring tool rather than a demo.
     #
     # Minute 37, not 0: hosted cron queues are most congested on the hour.
-    - cron: "37 */3 * * *"
+    - cron: "37 */6 * * *"
   workflow_dispatch:
 
 # A run must never overlap itself. The samples natural key makes a double-write
