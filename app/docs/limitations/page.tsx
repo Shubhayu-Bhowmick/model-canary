@@ -81,8 +81,10 @@ export default function Limitations() {
           per-minute token limits.
         </LI>
         <LI>
-          Judged skills carry the judge&rsquo;s biases on top of their own
-          uncertainty, which is why only one skill uses a judge.
+          Judged skills would carry the judge&rsquo;s biases on top of their
+          own uncertainty, which is why no skill in the current corpus uses
+          one. Every score on the dashboard comes from a deterministic
+          scorer.
         </LI>
       </UL>
 

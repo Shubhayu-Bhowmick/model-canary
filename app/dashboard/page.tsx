@@ -24,7 +24,18 @@ export const metadata: Metadata = {
 };
 
 /** Baseline window from the parameters page. Detection is gated on it. */
+/** The full trailing window a series is eventually tested against. */
 const BASELINE_RUNS = 14;
+
+/**
+ * Where detection actually switches on — not the same number, and the
+ * difference matters to anyone reading the ring and wondering how long they
+ * are waiting. Below three baseline runs the permutation test cannot reach a
+ * p-value small enough to survive the multiple-comparison correction, so it
+ * would report "no drift" with certainty. Between three and fourteen the
+ * detector works, with less power than it will have later.
+ */
+const MIN_BASELINE_RUNS = 3;
 
 interface Series {
   targetLabel: string;
@@ -96,7 +107,10 @@ export default async function Dashboard() {
   }
 
   const runs = data?.runs ?? 0;
-  const collecting = runs < BASELINE_RUNS;
+  // "Collecting" means detection cannot fire yet, which is true below three
+  // runs — not below fourteen. Treating the full window as the threshold
+  // claimed the dashboard was blind for five times longer than it is.
+  const collecting = runs < MIN_BASELINE_RUNS;
 
   return (
     <Canvas>
@@ -119,7 +133,10 @@ export default async function Dashboard() {
               </p>
             )}
           </div>
-          <ProgressRing value={runs} total={BASELINE_RUNS} />
+          <ProgressRing
+            value={runs}
+            total={collecting ? MIN_BASELINE_RUNS : BASELINE_RUNS}
+          />
         </div>
 
         {error && (
@@ -249,9 +266,18 @@ export default async function Dashboard() {
               <p className="mt-3 max-w-2xl leading-relaxed text-ink-2">
                 {collecting ? (
                   <>
-                    {runs} of {BASELINE_RUNS} runs recorded. Drift detection
-                    activates once there is a baseline to test against — until
-                    then these are scores, not findings, and no alert can fire.
+                    {runs} of {MIN_BASELINE_RUNS} baseline runs on the current
+                    corpus. Detection activates at {MIN_BASELINE_RUNS}, which is
+                    the point where the test can reject at all — below that it
+                    would report no drift with certainty, whatever the models
+                    did. Until then these are scores, not findings, and no
+                    alert can fire.
+                  </>
+                ) : runs < BASELINE_RUNS ? (
+                  <>
+                    Detection is live on {runs} baseline runs. Every series is
+                    inside its band. Power keeps improving until the window
+                    fills at {BASELINE_RUNS}.
                   </>
                 ) : (
                   <>

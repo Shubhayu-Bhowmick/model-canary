@@ -159,7 +159,7 @@ reject                     H(1) … H(i)`}</Pre>
         </LI>
         <LI>
           <strong className="font-semibold text-ink">Judge gate.</strong> If
-          judge agreement against gold labels falls below threshold, judged-skill
+          judge agreement against gold labels would fall below threshold, judged-skill
           events are suppressed for that run with the reason recorded.
         </LI>
       </UL>

@@ -52,7 +52,7 @@ assertions:
     value: Ada Lovelace`}</Pre>
 
       <P>
-        A judged case carries a rubric and a verdict schema instead, and its
+        A judged case would carry a rubric and a verdict schema instead, and its
         deterministic assertions still run first:
       </P>
 
@@ -92,7 +92,7 @@ judge:
               ["arithmetic", "Routing and quantisation changes"],
               ["tool_call_shape", "Tool-calling stack updates"],
               ["refusal_boundary", "Safety tuning updates, in both directions"],
-              ["summarization_faithfulness", "No parser can decide it; needs a rubric and a judge"],
+              ["summarization_faithfulness", "No parser can decide it; needs a rubric and a judge, so it is not in the corpus yet"],
             ].map(([skill, why]) => (
               <tr key={skill} className="border-b border-rule last:border-0">
                 <td className="px-5 py-3 font-mono text-ink">{skill}</td>

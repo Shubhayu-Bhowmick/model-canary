@@ -45,7 +45,7 @@ export default function Scoring() {
           plus a detail payload explaining precisely what failed.
         </LI>
         <LI>
-          Invoke the judge only if the case declares one. Most cases do not.
+          Invoke the judge only if the case declares one. No case currently does.
         </LI>
         <LI>
           Validate the judge&rsquo;s verdict against its schema using the same

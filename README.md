@@ -37,8 +37,8 @@ have changed.
 | --- | --- |
 | Subject moves, controls flat | A model or vendor-side change |
 | Everything moves together | The harness, the prompt template, or the network — **not** the model |
-| One control moves, its replica doesn't | That host's serving stack changed |
-| Judge agreement falls | The measuring instrument drifted; judged scores are suspect |
+| One control moves, its replica doesn't | That host's serving stack changed *(needs a second provider; not yet configured)* |
+| Judge agreement falls | The measuring instrument drifted; judged scores are suspect *(specified, not built)* |
 
 ## How a question is scored
 
@@ -154,9 +154,24 @@ is why the dashboard needs no authentication: there is nothing to authorise.
 
 ## Status
 
-Collecting a baseline. The pipeline runs every six hours; drift detection
-activates once there are 14 runs to test against.
+Phase 0: collecting a baseline against a control-only roster.
 
----
+- **Detection threshold.** A series becomes testable at **3 baseline runs** on
+  the current corpus, not 14. Three is where the permutation test first
+  becomes capable of rejecting at all: with 3 current and B baseline values
+  there are C(3+B,3) arrangements, so the smallest reachable p-value is 1/C —
+  0.050 at one baseline run, 0.012 at two, 0.0045 at three, against a
+  correction threshold of 0.011. Below three runs the test would report "no
+  drift" with certainty whatever the models did. The 14-run figure elsewhere
+  is the full trailing window, not the point of activation.
+- **Cadence.** The schedule is every six hours, but GitHub has not yet begun
+  firing it; every run so far has been triggered manually.
+- **Cause is pinned.** Every target is currently a `control`, so the control
+  gate trips on any finding and no event can be attributed to model drift.
+  That is deliberate for Phase 0 and changes when a subject is added.
+- **No judge.** Every score is from a deterministic scorer. The judge is
+  specified in the docs and not built.
 
-MIT
+## Licence
+
+MIT — see [LICENSE](LICENSE).

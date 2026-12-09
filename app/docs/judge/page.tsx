@@ -15,8 +15,24 @@ export default function Judge() {
       <DocHeader
         eyebrow="Method"
         title="The judge"
-        lead="Grading a model with another model is a last resort, not a default. One skill out of six needs it. Everything about how it is set up is an attempt to limit the damage."
+        lead="Grading a model with another model is a last resort, not a default. This page is the design Canary would use if it needed one. It does not yet need one, and has not built it."
       />
+
+      <Callout tone="drift" title="Specified, not built">
+        No judge runs in Canary today. Every score on the dashboard comes from
+        a deterministic scorer — schema validation, exact match, numeric
+        tolerance, format constraints — and the current corpus contains no
+        case that declares a judge. The <Code>judge_calibration</Code> table
+        exists and is empty.
+        <br />
+        <br />
+        This page is kept because the design is the point: it records what
+        would have to be true before a judged score could be trusted, and the
+        calibration gate that would have to pass before one was published.
+        Everything below is written as a specification. None of it is a
+        description of running code, and the rest of this site is careful not
+        to imply otherwise.
+      </Callout>
 
       <H2 id="why-last">Why it is a last resort</H2>
       <P>
@@ -29,9 +45,10 @@ export default function Judge() {
       <P>
         So Canary uses deterministic checks wherever a parser can decide the
         question — schema validation, exact match, numeric tolerance, format
-        constraints — and reaches for a judge only where none can. In the
-        current corpus that is <Code>summarization_faithfulness</Code>, where
-        the question is whether a claim is supported by a source text.
+        constraints — and reaches for a judge only where none can. The skill
+        that would need one is <Code>summarization_faithfulness</Code>, where
+        the question is whether a claim is supported by a source text. It is
+        not in the corpus yet, which is why no judge runs.
       </P>
 
       <H2 id="biases">The documented biases</H2>
