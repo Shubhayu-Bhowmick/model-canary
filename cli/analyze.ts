@@ -26,6 +26,7 @@ interface SeriesKey {
   targetId: string;
   targetLabel: string;
   targetRole: string;
+  modelId: string;
   skill: string;
 }
 
@@ -100,6 +101,7 @@ export async function analyze(opts: { run?: string }) {
       targetId: samples.targetId,
       targetLabel: targets.label,
       targetRole: targets.role,
+      modelId: targets.modelId,
       skill: cases.skill,
       corpusVersionId: cases.corpusVersionId,
       value: scores.value,
@@ -144,6 +146,7 @@ export async function analyze(opts: { run?: string }) {
         targetId: r.targetId,
         targetLabel: r.targetLabel,
         targetRole: r.targetRole,
+        modelId: r.modelId,
         skill: r.skill,
         current: [] as number[],
         baseline: [] as number[],
@@ -236,6 +239,8 @@ export async function analyze(opts: { run?: string }) {
   const inputs: SeriesInput[] = testable.map((s) => ({
     key: keyOf(s),
     role: s.targetRole,
+    modelId: s.modelId,
+    skill: s.skill,
     current: s.current,
     baseline: s.baseline,
     trailingMeans: [...s.perRun.entries()]
@@ -243,7 +248,7 @@ export async function analyze(opts: { run?: string }) {
       .map(([, v]) => mean(v)),
   }));
 
-  const { flagged: flaggedVerdicts, controlMoved } = detect(inputs, {
+  const { flagged: flaggedVerdicts, controlMoved, rosterHasSubject } = detect(inputs, {
     effectFloor: cfg.effectFloor,
     fdrQ: cfg.fdrQ,
     cusumK: cfg.cusumK,
@@ -258,7 +263,17 @@ export async function analyze(opts: { run?: string }) {
   }));
 
   console.log(`  ${testable.length} series tested · ${flagged.length} past both gates`);
-  if (controlMoved) {
+
+  if (!rosterHasSubject) {
+    // Said on every run, not only when something fires. A reader who sees
+    // "harness_suspect" on an event deserves to know whether the data said
+    // so or the roster did.
+    console.log(
+      `  ! roster is control-only: no target has role "subject", so no event\n` +
+        `    can be attributed to model drift. The cause field is decided by the\n` +
+        `    roster, not by the data, until a subject is added.`,
+    );
+  } else if (controlMoved) {
     console.log(
       `  ! a control moved — events published as harness-suspect, not model drift`,
     );
@@ -279,7 +294,7 @@ export async function analyze(opts: { run?: string }) {
   for (const { v, s: ser } of flagged) {
     const k = v.key;
     const existing = openByKey.get(k);
-    const cause = controlMoved ? "harness_suspect" : "model";
+    const cause = v.cause;
 
     if (!existing) {
       await db.insert(driftEvents).values({

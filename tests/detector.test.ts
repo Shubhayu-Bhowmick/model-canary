@@ -31,7 +31,7 @@ function scenario(
     const key = `${t.label}·${sk}`;
     const m = mutate(key, t.role);
     const { baseline, trailingMeans } = build(1.0, m?.jitter ?? 0);
-    inputs.push({ key, role: t.role, current: m?.current ?? [1, 1, 1], baseline, trailingMeans });
+    inputs.push({ key, role: t.role, modelId: t.label, skill: sk, current: m?.current ?? [1, 1, 1], baseline, trailingMeans });
   }
   const { flagged, controlMoved } = detect(inputs, P);
   return { flagged, controlMoved, n: inputs.length };
@@ -78,7 +78,7 @@ for (const t of TARGETS) for (const sk of SKILLS) {
     baseline.push(lvl, lvl, lvl); trailingMeans.push(lvl);
   }
   slopeInputs.push({
-    key, role: t.role,
+    key, role: t.role, modelId: t.label, skill: sk,
     current: slipping ? [0.92, 0.92, 0.92] : [1, 1, 1],
     baseline, trailingMeans,
   });
@@ -106,6 +106,54 @@ console.log();
 // permutation test cannot produce a p-value small enough to survive the
 // multiple-comparison correction, so it would report "no drift" with
 // certainty whatever the models did.
+console.log("\n  attribution — what turns a number into a finding\n");
+{
+  const mk = (key: string, role: string, modelId: string, dropped: boolean): SeriesInput => ({
+    key, role, modelId, skill: "arithmetic",
+    current: dropped ? [0.8, 0.8, 0.8] : [1, 1, 1],
+    baseline: Array(42).fill(1),
+    trailingMeans: Array(14).fill(1),
+  });
+
+  // Subject moves, controls flat -> the model or its vendor.
+  let r = detect([
+    mk("subj", "subject", "gemini-flash", true),
+    mk("ctl1", "control", "gpt-oss-120b", false),
+    mk("ctl2", "control", "gpt-oss-20b", false),
+  ], P);
+  show("subject moves, controls flat → model",
+    r.flagged.length === 1 && r.flagged[0].cause === "model",
+    r.flagged.map((f) => `${f.key}=${f.cause}`).join(" "));
+
+  // Everything moves together -> us, not them.
+  r = detect([
+    mk("subj", "subject", "gemini-flash", true),
+    mk("ctl1", "control", "gpt-oss-120b", true),
+  ], P);
+  show("subject and control move together → harness_suspect",
+    r.flagged.every((f) => f.cause === "harness_suspect"),
+    r.flagged.map((f) => `${f.key}=${f.cause}`).join(" "));
+
+  // Same weights, two providers, only one moved -> that host.
+  r = detect([
+    mk("groq-oss", "control", "gpt-oss-120b", true),
+    mk("cerebras-oss", "replica", "gpt-oss-120b", false),
+    mk("subj", "subject", "gemini-flash", false),
+  ], P);
+  show("replica pair disagrees → host_suspect",
+    r.flagged.length === 1 && r.flagged[0].cause === "host_suspect",
+    r.flagged.map((f) => `${f.key}=${f.cause}`).join(" "));
+
+  // The roster Canary actually runs today.
+  r = detect([
+    mk("ctl1", "control", "gpt-oss-120b", true),
+    mk("ctl2", "control", "gpt-oss-20b", false),
+  ], P);
+  show("control-only roster → flagged as harness, and disclosed",
+    r.rosterHasSubject === false && r.flagged.every((f) => f.cause === "harness_suspect"),
+    `rosterHasSubject=${r.rosterHasSubject}`);
+}
+
 console.log("\n  minimum baseline — can the test even reject?\n");
 {
   const rank1 = (1 / 9) * 0.1; // BH threshold at rank one over 9 series

@@ -8,9 +8,14 @@ import { benjaminiHochberg, cusum, effectSize, mean, permutationTest, stdDev } f
  * that can be wrong in a way nobody notices is the part under test.
  */
 
+export type Cause = "model" | "harness_suspect" | "host_suspect";
+
 export interface SeriesInput {
   key: string;
   role: string;
+  /** Same model served by two providers makes a replica pair. */
+  modelId: string;
+  skill: string;
   current: number[];
   baseline: number[];
   /** Per-run means for the baseline window, oldest first. For CUSUM. */
@@ -29,6 +34,8 @@ export interface DetectorParams {
 export interface Verdict {
   key: string;
   role: string;
+  modelId: string;
+  skill: string;
   p: number;
   q: number;
   /** The larger of the two comparisons below — what the gate is applied to. */
@@ -42,12 +49,18 @@ export interface Verdict {
   significant: boolean;
   cusumAlarm: "up" | "down" | null;
   flagged: boolean;
+  cause: Cause;
 }
 
 export function detect(
   inputs: SeriesInput[],
   params: DetectorParams,
-): { verdicts: Verdict[]; flagged: Verdict[]; controlMoved: boolean } {
+): {
+  verdicts: Verdict[];
+  flagged: Verdict[];
+  controlMoved: boolean;
+  rosterHasSubject: boolean;
+} {
   const stage = inputs.map((s) => {
     const p = permutationTest(s.current, s.baseline, params.permutations);
     const effect = effectSize(s.current, s.baseline, params.minStdDev);
@@ -124,6 +137,8 @@ export function detect(
     return {
       key: r.s.key,
       role: r.s.role,
+      modelId: r.s.modelId,
+      skill: r.s.skill,
       p: r.p,
       q: qValues[i],
       delta: gateDelta,
@@ -134,15 +149,57 @@ export function detect(
       significant,
       cusumAlarm: r.drift.alarm,
       flagged,
+      cause: "model" as Cause,
     };
   });
 
+  const flaggedRaw = verdicts.filter((v) => v.flagged);
+  const controlMoved = flaggedRaw.some(
+    (v) => v.role === "control" || v.role === "replica",
+  );
+
+  /*
+   * Attribution. The control group is what turns a number into a finding, and
+   * the order of these rules is the whole argument:
+   *
+   *   a replica pair disagrees      -> that host's serving stack
+   *   a control moved at all        -> our harness, not the model
+   *   otherwise                     -> the model or its vendor
+   *
+   * The replica rule is checked first because it is the more specific
+   * explanation: if the same weights served by two providers diverge, the
+   * weights are not what changed.
+   */
+  const flaggedKeys = new Set(flaggedRaw.map((v) => v.key));
+  const byModelSkill = new Map<string, SeriesInput[]>();
+  for (const s of inputs) {
+    const k = `${s.modelId}\u0000${s.skill}`;
+    byModelSkill.set(k, [...(byModelSkill.get(k) ?? []), s]);
+  }
+
+  const attribute = (v: Verdict): Cause => {
+    const peers = byModelSkill.get(`${v.modelId}\u0000${v.skill}`) ?? [];
+    const counterpart = peers.find(
+      (p) => p.key !== v.key && (p.role === "replica" || v.role === "replica"),
+    );
+    if (counterpart && !flaggedKeys.has(counterpart.key)) return "host_suspect";
+    if (controlMoved) return "harness_suspect";
+    return "model";
+  };
+
+  for (const v of verdicts) v.cause = v.flagged ? attribute(v) : "model";
   const flagged = verdicts.filter((v) => v.flagged);
+
   return {
     verdicts,
     flagged,
-    controlMoved: flagged.some(
-      (v) => v.role === "control" || v.role === "replica",
-    ),
+    controlMoved,
+    /**
+     * With no subject on the roster every finding is attributed to the
+     * harness by construction, and no event can ever be blamed on a model.
+     * The caller is expected to say this out loud rather than publish a
+     * cause field that was decided by the roster and not by the data.
+     */
+    rosterHasSubject: inputs.some((s) => s.role === "subject"),
   };
 }
