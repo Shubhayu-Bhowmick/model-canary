@@ -8,7 +8,8 @@ import { db, closeDb } from "../lib/db/client.node";
 import { cases, corpusVersions, runs, runTargets, samples, targets } from "../lib/db/schema";
 import { loadCorpus, loadTargets } from "../lib/canary/corpus";
 import { createProvider, providerLimits, ReplayProvider } from "../lib/canary/providers";
-import type { EvalCase, TargetConfig } from "../lib/canary/types";
+import { FATAL_ERRORS } from "../lib/canary/types";
+import type { EvalCase, ErrorKind, TargetConfig } from "../lib/canary/types";
 
 const CORPUS_GLOB = ["corpus/cases/json-adherence.yaml"];
 const TARGETS_PATH = "config/targets.yaml";
@@ -145,10 +146,12 @@ export async function run(opts: {
     const provider = createProvider(mode === "replay" ? "replay" : providerName);
     let made = 0;
     let failed = 0;
+    let fatal: ErrorKind | null = null;
 
     console.log(`  ${target.label} (${needed} calls, budget ${budget})`);
 
     for (const evalCase of evalCases) {
+      if (fatal) break;
       for (let kIndex = 0; kIndex < evalCase.k; kIndex++) {
         if (opts.dryRun) {
           made++;
@@ -207,10 +210,26 @@ export async function run(opts: {
         made++;
         if (result.failed) failed++;
         process.stdout.write(result.failed ? "x" : ".");
+
+        // A retired model id or a bad key fails identically on every
+        // subsequent call. Stop rather than spend the budget proving it, and
+        // record a cause the dashboard can show as "gone" instead of "sick".
+        if (result.errorKind && FATAL_ERRORS.has(result.errorKind)) {
+          fatal = result.errorKind;
+          break;
+        }
       }
     }
 
     process.stdout.write("\n");
+    if (fatal === "not_found") {
+      console.log(
+        `    ! ${target.modelId} is not served by ${providerName} any more.\n` +
+          `      Providers retire ids without warning. Update config/targets.yaml.`,
+      );
+    } else if (fatal === "auth") {
+      console.log(`    ! ${providerName} rejected the API key.`);
+    }
     totalOk += made - failed;
     totalFailed += failed;
 
@@ -219,8 +238,14 @@ export async function run(opts: {
       targetId: targetIds.get(target.key)!,
       callsBudgeted: budget,
       callsMade: made,
-      degraded: failed / Math.max(made, 1) > 0.1,
-      degradedReason: failed / Math.max(made, 1) > 0.1 ? "unscorable_rate" : null,
+      degraded: Boolean(fatal) || failed / Math.max(made, 1) > 0.1,
+      degradedReason: fatal
+        ? fatal === "not_found"
+          ? "model_not_found"
+          : "auth_failed"
+        : failed / Math.max(made, 1) > 0.1
+          ? "unscorable_rate"
+          : null,
     });
   }
 

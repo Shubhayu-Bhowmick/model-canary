@@ -1,5 +1,5 @@
 import OpenAI from "openai";
-import type { CompletionResult, ProviderLimits } from "../types";
+import type { CompletionResult, ErrorKind, ProviderLimits } from "../types";
 import type { CompletionRequest, Provider } from "./types";
 
 /**
@@ -13,6 +13,28 @@ import type { CompletionRequest, Provider } from "./types";
  * the earliest signal of a silent alias swap — the exact thing this project
  * exists to catch.
  */
+/**
+ * Providers disagree on how they report an unknown model: some 404, some
+ * return 400 with "model" in the message. Both mean the same thing — the id
+ * is gone — and both should stop the run rather than burn the budget.
+ */
+function classify(err: unknown): ErrorKind {
+  const status =
+    typeof err === "object" && err !== null && "status" in err
+      ? Number((err as { status: unknown }).status)
+      : NaN;
+  const message = err instanceof Error ? err.message.toLowerCase() : "";
+
+  if (status === 404) return "not_found";
+  if (status === 400 && /model|not found|does not exist|decommission|deprecat/.test(message)) {
+    return "not_found";
+  }
+  if (status === 401 || status === 403) return "auth";
+  if (status === 429) return "rate_limited";
+  if (status >= 500) return "server";
+  return "network";
+}
+
 export class OpenAICompatibleProvider implements Provider {
   readonly name: string;
   readonly limits: ProviderLimits;
@@ -54,6 +76,7 @@ export class OpenAICompatibleProvider implements Provider {
         latencyMs: Date.now() - startedAt,
         raw: response,
         error: null,
+        errorKind: null,
         failed: false,
       };
     } catch (err) {
@@ -68,6 +91,7 @@ export class OpenAICompatibleProvider implements Provider {
         latencyMs: Date.now() - startedAt,
         raw: null,
         error: err instanceof Error ? `${err.name}: ${err.message}` : String(err),
+        errorKind: classify(err),
         failed: true,
       };
     }

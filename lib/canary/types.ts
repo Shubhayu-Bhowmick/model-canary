@@ -43,6 +43,28 @@ export interface EvalCase {
   promptHash: string;
 }
 
+/**
+ * Why a call failed, when it did.
+ *
+ * `not_found` is the one that matters. Hosted providers retire model ids
+ * aggressively — Groq deprecated eight models from its free tier during 2026
+ * alone — and a retired id returns 404 forever. Left as a generic failure it
+ * would read as `unscorable` every run, so a dead target would look like a
+ * sick one for weeks. It gets its own state and stops the run early.
+ */
+export type ErrorKind =
+  | "not_found"
+  | "auth"
+  | "rate_limited"
+  | "server"
+  | "network";
+
+/** Failures there is no point retrying within a run. */
+export const FATAL_ERRORS: ReadonlySet<ErrorKind> = new Set<ErrorKind>([
+  "not_found",
+  "auth",
+]);
+
 /** What a provider returns. The raw payload is kept verbatim alongside it. */
 export interface CompletionResult {
   completionText: string | null;
@@ -54,6 +76,7 @@ export interface CompletionResult {
   latencyMs: number;
   raw: unknown;
   error: string | null;
+  errorKind: ErrorKind | null;
   /** True for a transport or provider failure — scored unscorable, never fail. */
   failed: boolean;
 }

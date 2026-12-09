@@ -7,9 +7,14 @@
 #   subject and controls move together  -> our harness, not the model
 #   control moves, replica does not     -> that host's serving stack changed
 #
-# Phase 0 runs the control alone. If a model whose weights cannot change still
+# Phase 0 runs controls alone. If a model whose weights cannot change still
 # shows wide variance, the harness is wrong and nothing downstream means
 # anything yet. That gate comes before adding any subject.
+#
+# Model ids rot. Groq retired eight models from its free tier during 2026,
+# Llama among them, each replaced by gpt-oss. A retired id returns 404
+# forever, so the runner treats that as a distinct "gone" state and stops
+# early rather than spending the budget on a dead target.
 
 targets:
   - key: groq-gpt-oss-120b
@@ -20,6 +25,17 @@ targets:
     role: control
     pinned: true
     label: gpt-oss-120b @ Groq
+
+  # A second model on the SAME host. This is what makes an observation
+  # attributable without adding a provider: if both Groq targets move on the
+  # same night it is Groq's platform, and if only one moves it is that model's
+  # serving. Different size, same family.
+  - key: groq-gpt-oss-20b
+    provider: groq
+    modelId: openai/gpt-oss-20b
+    role: control
+    pinned: true
+    label: gpt-oss-20b @ Groq
 
   # Added once the control's variance is known to be tight.
   # - key: gemini-flash-latest

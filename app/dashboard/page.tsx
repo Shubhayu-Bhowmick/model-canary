@@ -7,7 +7,13 @@ import { SiteFooter } from "@/components/site-footer";
 import { Sparkline } from "./sparkline";
 import { Watercolor } from "./watercolor";
 import { ProgressRing } from "./progress-ring";
-import { latestRun, recentSeries, runCount, type SeriesRow } from "@/lib/db/queries";
+import {
+  degradedInLatestRun,
+  latestRun,
+  recentSeries,
+  runCount,
+  type SeriesRow,
+} from "@/lib/db/queries";
 import { SCORER_VERSION } from "@/lib/canary/scorers";
 
 export const metadata: Metadata = {
@@ -59,12 +65,13 @@ async function loadDashboard() {
   // burn free-tier compute for no freshness, and Neon autosuspends besides.
   cacheLife("minutes");
 
-  const [rows, run, runs] = await Promise.all([
+  const [rows, run, runs, degraded] = await Promise.all([
     recentSeries(40),
     latestRun(),
     runCount(),
+    degradedInLatestRun(),
   ]);
-  return { series: toSeries(rows), run, runs };
+  return { series: toSeries(rows), run, runs, degraded };
 }
 
 export default async function Dashboard() {
@@ -115,6 +122,46 @@ export default async function Dashboard() {
 
         {!error && (
           <>
+            {(data?.degraded ?? []).length > 0 && (
+              <div
+                className="glass rise mt-8 border-drift/40 p-7"
+                style={{ "--delay": "40ms" } as React.CSSProperties}
+              >
+                <p className="text-xs font-bold uppercase tracking-[0.08em] text-drift">
+                  Target excluded
+                </p>
+                <ul className="mt-3 space-y-2">
+                  {(data?.degraded ?? []).map((d) => (
+                    <li key={d.label} className="text-sm leading-relaxed">
+                      <span className="font-mono font-semibold">{d.label}</span>{" "}
+                      <span className="text-ink-2">
+                        {d.reason === "model_not_found" ? (
+                          <>
+                            is no longer served by its provider. Hosted
+                            providers retire model ids without warning, and the
+                            run stopped after {d.callsMade} call
+                            {d.callsMade === 1 ? "" : "s"} rather than spend the
+                            budget confirming it.
+                          </>
+                        ) : d.reason === "auth_failed" ? (
+                          <>rejected the API key.</>
+                        ) : d.reason === "budget_exhausted" ? (
+                          <>needs more calls than its daily budget allows.</>
+                        ) : (
+                          <>was excluded: {d.reason}.</>
+                        )}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-3 text-sm text-ink-2">
+                  An excluded target reports nothing at all rather than
+                  reporting something wrong, which is the harder failure to
+                  notice.
+                </p>
+              </div>
+            )}
+
             {/* Honest status. The detector does not exist yet, so this says
                 what is true — collecting a baseline — rather than "all clear",
                 which would be a claim nothing is currently checking. */}

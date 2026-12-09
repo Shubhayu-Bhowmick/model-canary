@@ -1,6 +1,6 @@
 import { and, desc, eq, sql } from "drizzle-orm";
 import { getDb } from "./client";
-import { cases, runs, samples, scores, targets } from "./schema";
+import { cases, runTargets, runs, samples, scores, targets } from "./schema";
 import { SCORER_VERSION } from "../canary/scorers";
 
 export interface SeriesRow {
@@ -101,4 +101,45 @@ export async function runCount(): Promise<number> {
     .from(runs)
     .where(eq(runs.status, "complete"));
   return row?.n ?? 0;
+}
+
+export interface DegradedTarget {
+  label: string;
+  reason: string;
+  callsMade: number;
+}
+
+/**
+ * Targets excluded from the latest run, and why.
+ *
+ * `model_not_found` is the one worth shouting about: hosted providers retire
+ * model ids without warning, and a dead target reports no data at all rather
+ * than reporting bad data. Silence is the hardest failure to notice, so it
+ * gets a banner.
+ */
+export async function degradedInLatestRun(): Promise<DegradedTarget[]> {
+  const db = getDb();
+  const [run] = await db
+    .select({ id: runs.id })
+    .from(runs)
+    .where(eq(runs.status, "complete"))
+    .orderBy(desc(runs.startedAt))
+    .limit(1);
+  if (!run) return [];
+
+  const rows = await db
+    .select({
+      label: targets.label,
+      reason: runTargets.degradedReason,
+      callsMade: runTargets.callsMade,
+    })
+    .from(runTargets)
+    .innerJoin(targets, eq(targets.id, runTargets.targetId))
+    .where(and(eq(runTargets.runId, run.id), eq(runTargets.degraded, true)));
+
+  return rows.map((r) => ({
+    label: r.label,
+    reason: r.reason ?? "unknown",
+    callsMade: r.callsMade,
+  }));
 }

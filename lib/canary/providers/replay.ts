@@ -47,6 +47,7 @@ export class ReplayProvider implements Provider {
         latencyMs: 0,
         raw,
         error: null,
+        errorKind: null,
         failed: false,
       };
     } catch {
@@ -59,6 +60,7 @@ export class ReplayProvider implements Provider {
         latencyMs: 0,
         raw: null,
         error: `No replay fixture at ${path}. Record one with: canary run --record`,
+        errorKind: "not_found",
         failed: true,
       };
     }
