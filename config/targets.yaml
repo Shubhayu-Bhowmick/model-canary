@@ -1,0 +1,37 @@
+# The target roster.
+#
+# A target is one addressable model on one provider. Its ROLE decides how its
+# results are read, which is what turns a number into a finding:
+#
+#   subject moves, controls flat        -> model or vendor-side change
+#   subject and controls move together  -> our harness, not the model
+#   control moves, replica does not     -> that host's serving stack changed
+#
+# Phase 0 runs the control alone. If a model whose weights cannot change still
+# shows wide variance, the harness is wrong and nothing downstream means
+# anything yet. That gate comes before adding any subject.
+
+targets:
+  - key: groq-gpt-oss-120b
+    provider: groq
+    # Confirm against your own account: curl the /models endpoint. Model ids
+    # on free tiers change more often than you would expect.
+    modelId: openai/gpt-oss-120b
+    role: control
+    pinned: true
+    label: gpt-oss-120b @ Groq
+
+  # Added once the control's variance is known to be tight.
+  # - key: gemini-flash-latest
+  #   provider: gemini
+  #   modelId: gemini-2.5-flash-latest
+  #   role: subject
+  #   pinned: false
+  #   label: Gemini 2.5 Flash (floating alias)
+  #
+  # - key: cerebras-gpt-oss-120b
+  #   provider: cerebras
+  #   modelId: gpt-oss-120b
+  #   role: replica
+  #   pinned: true
+  #   label: gpt-oss-120b @ Cerebras

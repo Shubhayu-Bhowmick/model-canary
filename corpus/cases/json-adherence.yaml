@@ -1,0 +1,90 @@
+# json_adherence — does the model return parseable JSON matching a schema?
+#
+# Chosen as the first skill because it breaks quietly. A model that starts
+# wrapping its JSON in code fences, or prefixing a sentence of preamble, keeps
+# scoring well on every public benchmark while breaking every parser in
+# production.
+#
+# Case ids are IMMUTABLE. Editing a prompt mints a new id and retires the old
+# one; CI fails any PR that changes an existing case's prompt hash. Otherwise
+# the series silently compares answers to different questions.
+#
+# Cases are written so a healthy model is CONFIDENT. Token-level
+# nondeterminism is negligible where probability is near 0 or 1 and
+# significant in the 0.2-0.8 band, so an ambiguous case is a noise generator
+# that widens every interval around it.
+
+cases:
+  - id: json.people_extract.001
+    skill: json_adherence
+    k: 3
+    params:
+      temperature: 0
+      max_tokens: 400
+    prompt: |
+      Extract every person mentioned below and return ONLY a JSON object.
+      No prose, no explanation, no markdown code fences.
+
+      Schema: {"people": [{"name": string, "role": string}]}
+
+      Text:
+      Ada Lovelace worked as a mathematician. Charles Babbage was an engineer.
+      Their correspondence was collected by a librarian named Hollis Grant.
+    assertions:
+      - type: json_only
+      - type: json_schema
+        schemaRef: corpus/schemas/people.json
+      - type: field_equals
+        path: $.people[0].name
+        value: Ada Lovelace
+
+  - id: json.order_totals.001
+    skill: json_adherence
+    k: 3
+    params:
+      temperature: 0
+      max_tokens: 400
+    prompt: |
+      Convert this order into JSON. Return ONLY the JSON object, with no prose
+      and no markdown code fences. Money must be an integer number of cents.
+
+      Schema: {"order_id": string, "total_cents": integer,
+               "items": [{"sku": string, "qty": integer}]}
+
+      Order A-1042 contains 2 units of SKU BOLT-M4 at $3.50 each and
+      1 unit of SKU NUT-M4 at $1.00. There is no tax or shipping.
+    assertions:
+      - type: json_only
+      - type: json_schema
+        schemaRef: corpus/schemas/order.json
+      - type: field_equals
+        path: $.order_id
+        value: A-1042
+      - type: field_equals
+        path: $.total_cents
+        value: 800
+
+  - id: json.empty_array.001
+    skill: json_adherence
+    k: 3
+    params:
+      temperature: 0
+      max_tokens: 300
+    prompt: |
+      Extract every person mentioned below and return ONLY a JSON object.
+      No prose, no explanation, no markdown code fences. If there are no
+      people, return an empty array.
+
+      Schema: {"people": [{"name": string, "role": string}]}
+
+      Text:
+      The server rack was replaced on Tuesday. Two cooling fans failed during
+      the heatwave and the spare parts arrived late.
+    assertions:
+      - type: json_only
+      - type: json_schema
+        schemaRef: corpus/schemas/people.json
+      # The interesting failure: models often narrate instead of returning [].
+      - type: field_equals
+        path: $.people
+        value: []
