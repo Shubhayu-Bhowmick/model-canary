@@ -269,7 +269,11 @@ export async function run(opts: {
           ? "model_not_found"
           : "auth_failed"
         : failed / Math.max(made, 1) > 0.1
-          ? "unscorable_rate"
+          ? // Named for what it measures. The unscorable RATE is a different
+            // gate, applied at analyse time, because scoring has not run yet
+            // when this row is written and a truncated response is a
+            // successful call.
+            "call_failure_rate"
           : null,
     });
   }

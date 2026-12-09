@@ -80,10 +80,8 @@ export async function analyze(opts: { run?: string }) {
   const baselineRunIds = recent.slice(targetIndex + 1).map((r) => r.id);
   const allRunIds = [target, ...baselineRunIds];
 
-  console.log(
-    `\ncanary analyze · run ${target}\n` +
-      `baseline ${baselineRunIds.length} of ${cfg.baselineRuns} runs · scorer ${SCORER_VERSION}\n`,
-  );
+  const header = `\ncanary analyze · run ${target}\n` +
+    `baseline ${baselineRunIds.length} of ${cfg.baselineRuns} runs · scorer ${SCORER_VERSION}\n`;
 
   // ---- which targets were degraded, per run ---------------------------
   const degraded = new Set<string>();
@@ -94,6 +92,17 @@ export async function analyze(opts: { run?: string }) {
     degraded.add(`${row.runId}\u0000${row.targetId}`);
   }
 
+  /*
+   * Degradation by unscorable rate, which is the rule the parameters page
+   * publishes and the one `run` cannot apply.
+   *
+   * `run` sets run_targets.degraded before scoring has happened, so the only
+   * thing it can measure is the rate of failed CALLS. A response that arrived
+   * and was then truncated at max_tokens is a successful call and an
+   * unscorable score — invisible to that check, and exactly the case this
+   * threshold exists for. The flag it writes is still honoured (a dead model
+   * or an exhausted budget is real), and this adds the half it could not see.
+   */
   // ---- every scored sample in the window ------------------------------
   const rows = await db
     .select({
@@ -115,9 +124,48 @@ export async function analyze(opts: { run?: string }) {
 
   const corpusVersionId = recent[targetIndex].corpusVersionId;
 
+  const tally = new Map<string, { total: number; unscorable: number }>();
+  for (const r of rows) {
+    const k = `${r.runId}\u0000${r.targetId}`;
+    const t = tally.get(k) ?? { total: 0, unscorable: 0 };
+    t.total++;
+    if (r.outcome === "unscorable") t.unscorable++;
+    tally.set(k, t);
+  }
+  const labelOf = new Map(rows.map((r) => [r.targetId, r.targetLabel]));
+  const degradedNow: string[] = [];
+  for (const [k, t] of tally) {
+    if (t.total > 0 && t.unscorable / t.total > cfg.degradedThreshold) {
+      if (!degraded.has(k) && k.startsWith(`${target}\u0000`)) {
+        const targetId = k.split("\u0000")[1];
+        degradedNow.push(
+          `${labelOf.get(targetId) ?? targetId} — ` +
+            `${t.unscorable}/${t.total} samples unscorable ` +
+            `(${((t.unscorable / t.total) * 100).toFixed(0)}%)`,
+        );
+      }
+      degraded.add(k);
+    }
+  }
+
   // Series are keyed by target and skill, and only the CURRENT corpus
   // version is compared. A corpus change means the question changed, and
   // pooling across it would be exactly the mistake the key exists to prevent.
+  console.log(header);
+  if (degradedNow.length > 0) {
+    // Dropping three series without a word would be the same silence this
+    // project exists to complain about.
+    console.log(
+      `  excluded this run, above the ${(cfg.degradedThreshold * 100).toFixed(0)}% unscorable threshold:`,
+    );
+    for (const d of degradedNow) {
+      console.log(`    ${d}`);
+    }
+    console.log(
+      `  Its samples are kept and recomputable; they are not counted as zero.\n`,
+    );
+  }
+
   const series = new Map<
     string,
     SeriesKey & { current: number[]; baseline: number[]; perRun: Map<string, number[]>; unscorable: number; n: number }
