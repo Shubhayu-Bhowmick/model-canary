@@ -7,9 +7,10 @@
 #   subject and controls move together  -> our harness, not the model
 #   control moves, replica does not     -> that host's serving stack changed
 #
-# Phase 0 runs controls alone. If a model whose weights cannot change still
-# shows wide variance, the harness is wrong and nothing downstream means
-# anything yet. That gate comes before adding any subject.
+# Phase 0 ran controls alone, and that gate has now been passed: across three
+# pinned models the within-case variance came back at exactly 0.0000, so the
+# harness is not manufacturing movement of its own. A subject was only
+# designated after that.
 #
 # Model ids rot. Groq retired eight models from its free tier during 2026,
 # Llama among them, each replaced by gpt-oss. As of 2026-12-09 its chat
@@ -23,12 +24,24 @@
 # own past.
 
 targets:
+  # THE SUBJECT. A pinned id, deliberately.
+  #
+  # The obvious subject is a floating alias, and that was the first design:
+  # the vendor can repoint it, so it is the most likely thing to move. But an
+  # alias moving is an expected event with an uninteresting explanation —
+  # the vendor repointed it, as they said they might. A PINNED id moving is
+  # the finding worth having, because the contract says it should not.
+  #
+  # That is not hypothetical here. Groq retired eight models from its free
+  # tier during this project's build without any id changing meaning for the
+  # survivors. Serving stacks, quantisation and inference kernels all move
+  # underneath a fixed id, and none of it is announced.
   - key: groq-gpt-oss-120b
     provider: groq
     # Confirm against your own account: curl the /models endpoint. Model ids
     # on free tiers change more often than you would expect.
     modelId: openai/gpt-oss-120b
-    role: control
+    role: subject
     pinned: true
     label: gpt-oss-120b @ Groq
 
@@ -58,47 +71,33 @@ targets:
     pinned: true
     label: qwen3.8-27b @ Groq
 
-  # The subject. Everything above is a control; this is the thing being
-  # watched, and it is deliberately the least stable id on offer.
+  # RETIRED before it ever contributed a series. Kept here with its numbers
+  # because the measurement is the useful part.
   #
-  # `gemini-flash-latest` is a floating alias: Google decides what it points
-  # at and can move it without notice. That makes it the single most likely
-  # target in the roster to change underneath us, which is precisely why it
-  # is the subject rather than a pinned version. A monitor whose subject
-  # cannot move is a monitor that will never report anything.
+  # gemini-flash-latest resolves to gemini-3.8-flash, whose free-tier quota
+  # on this project was measured at 20 requests per day — named exactly by a
+  # 429 on 2026-12-10, against documentation tables still publishing 250. A
+  # run is 21 calls, so this target could not complete a single run, ever.
+  # It was excluded as degraded on both runs it took part in, while adding
+  # roughly seventeen minutes to each of them.
   #
-  # Verified present on this account 2026-12-10 via `canary models
-  # --provider gemini`. The id previously written here, gemini-2.5-flash-
-  # latest, did not exist: the stable line had moved to 3.x while this file
-  # still named 2.5. The project's own thesis, demonstrated on the project.
+  # Worth recording that the earlier id here, gemini-2.5-flash-latest, did
+  # not exist at all: the stable line had moved to 3.x while this file still
+  # named 2.5. Two independent instances of the same rot, in one target,
+  # before it produced a single data point.
   #
-  # Budget: 7 cases x k=3 = 21 calls per run, 4 runs a day = 84. Fits a
-  # 250/day free tier with room to spare. If this account is on the reduced
-  # allowance reported for some projects (~20/day), this target will take
-  # 429s and be marked degraded rather than poisoning anyone's series —
-  # check the first run and cut its corpus subset if so.
-  - key: gemini-flash-latest
-    provider: gemini
-    modelId: gemini-flash-latest
-    role: subject
-    pinned: false
-    label: Gemini Flash (floating alias)
-    # A per-target ceiling, merged over the case's own params at request
-    # time. This alias points at a reasoning model, and reasoning tokens are
-    # charged against the output budget, so the shared 2000-token ceiling
-    # truncated every sample of json.order_totals — scored unscorable, which
-    # is correct, and useless, which is not.
-    #
-    # Sound here only because scores are never compared across targets: a
-    # series is compared against its own past, so what matters is that this
-    # ceiling stays fixed for this target, not that it matches anyone else's.
-    #
-    # Target params sit OUTSIDE the corpus fingerprint, which is why this
-    # costs no baseline. That is also the hazard — changing this number later
-    # silently changes what is measured without minting a new corpus version.
-    # Treat it as frozen once data exists, exactly like a prompt.
-    params:
-      max_tokens: 8000
+  # To revive it: a corpus subset small enough to fit 20 calls a day, or a
+  # cheaper model whose per-model quota is larger. Both are real options and
+  # neither is urgent while the roster has a subject that runs reliably.
+  #
+  # - key: gemini-flash-latest
+  #   provider: gemini
+  #   modelId: gemini-flash-latest
+  #   role: subject
+  #   pinned: false
+  #   label: Gemini Flash (floating alias)
+  #   params:
+  #     max_tokens: 8000
   #
   # - key: cerebras-gpt-oss-120b
   #   provider: cerebras
