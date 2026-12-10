@@ -312,7 +312,21 @@ export async function analyze(opts: { run?: string }) {
 
   console.log(`  ${testable.length} series tested · ${flagged.length} past both gates`);
 
-  if (!rosterHasSubject) {
+  // detect() only sees TESTABLE series, so its view of the roster is really
+  // "is a subject old enough to be tested". A subject that was added or
+  // re-roled yesterday is on the roster and absent from that set, and
+  // reporting it as control-only would be false.
+  const subjectOnRoster = [...series.values()].some(
+    (x) => x.targetRole === "subject",
+  );
+  const subjectRuns = Math.max(
+    0,
+    ...[...series.values()]
+      .filter((x) => x.targetRole === "subject")
+      .map((x) => [...x.perRun.keys()].filter((r) => r !== target).length),
+  );
+
+  if (!subjectOnRoster) {
     // Said on every run, not only when something fires. A reader who sees
     // "harness_suspect" on an event deserves to know whether the data said
     // so or the roster did.
@@ -320,6 +334,14 @@ export async function analyze(opts: { run?: string }) {
       `  ! roster is control-only: no target has role "subject", so no event\n` +
         `    can be attributed to model drift. The cause field is decided by the\n` +
         `    roster, not by the data, until a subject is added.`,
+    );
+  } else if (!rosterHasSubject) {
+    console.log(
+      `  ! a subject is on the roster but not yet testable ` +
+        `(${subjectRuns} of ${MIN_BASELINE_RUNS} baseline runs).\n` +
+        `    Until it can be tested there is nothing to contrast the controls\n` +
+        `    against, so causes are still being decided by the roster rather\n` +
+        `    than by the data.`,
     );
   } else if (controlMoved) {
     console.log(
