@@ -109,6 +109,16 @@ export default async function Dashboard() {
   }
 
   const runs = data?.runs ?? 0;
+  /*
+   * The headline must agree with the panel above it. It was computed from
+   * the run count alone, so it announced "No drift detected" directly
+   * beneath a confirmed drift event — the summary contradicting the finding
+   * it was summarising. On a site whose argument is that silent failure is
+   * the hard kind, a reassuring headline that is not reading the data is the
+   * worst available bug.
+   */
+  const openCount = (data?.events ?? []).length;
+
   // "Collecting" means detection cannot fire yet, which is true below three
   // runs — not below fourteen. Treating the full window as the threshold
   // claimed the dashboard was blind for five times longer than it is.
@@ -318,7 +328,13 @@ export default async function Dashboard() {
                 Status
               </p>
               <p className="mt-3 text-2xl font-bold tracking-tight">
-                {collecting ? "Collecting baseline" : "No drift detected"}
+                {collecting
+                  ? "Collecting baseline"
+                  : openCount > 0
+                    ? openCount === 1
+                      ? "1 open drift event"
+                      : `${openCount} open drift events`
+                    : "No drift detected"}
               </p>
               <p className="mt-3 max-w-2xl leading-relaxed text-ink-2">
                 {collecting ? (
@@ -329,6 +345,15 @@ export default async function Dashboard() {
                     would report no drift with certainty, whatever the models
                     did. Until then these are scores, not findings, and no
                     alert can fire.
+                  </>
+                ) : openCount > 0 ? (
+                  <>
+                    Detection is live on {runs} baseline runs. See the open
+                    {openCount === 1 ? " event" : " events"} above for what
+                    moved and how it has been attributed.
+                    {runs < BASELINE_RUNS && (
+                      <> Power keeps improving until the window fills at {BASELINE_RUNS}.</>
+                    )}
                   </>
                 ) : runs < BASELINE_RUNS ? (
                   <>
